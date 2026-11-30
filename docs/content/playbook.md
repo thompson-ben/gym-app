@@ -171,6 +171,8 @@ Note: sign-ups made **inside the iPhone app** always show as "direct", even when
 - **Result of the test (Admin, last 7 days to 16 Nov):** Test 4 spent £114.84 for 2 tracked sign-ups (both from goodbye), £57 each. Test 3 excuses: 2 sign-ups for £23.25. **None of the 4 ad sign-ups trained or paid.** Meta visits convert at about 1.6%; direct visits at 14%. Meta over-reports sign-ups compared with Admin, so **judge on Admin**.
 - **Decision (17 Nov):** run **excuses only, £10/day** (hero and goodbye off) while the activation fixes (training days asked earlier, iPhone notifications, week-one check-ins) take effect. Review on Admin on **Monday 23 Nov**, looking at the *Trained* column. Scale back up only once ad sign-ups start training.
 - **Next (from Mon 23 Nov):** test a Meta **App promotion** campaign (Download button straight to the App Store, iPhone only, £10/day) in place of the excuses website campaign. Setup and how to judge it: [`ads-app-promotion.md`](ads-app-promotion.md).
+- **App promotion test: paused (30 Nov).** The Meta app is registered (App ID 1481952180583094, iOS platform added, ad account linked), but Meta won't run iOS 14+ install ads without its **Facebook SDK** in the app (it reports that Aggregated Event Measurement data is missing). Adding the SDK means a new app build, App Privacy changes, probably Apple's tracking prompt, and breaking the privacy promise that Meta tracking never runs in the iOS app. **Decision:** stay with the website campaign (excuses, £10/day), which already shows iPhone visitors the App Store badge. Revisit the SDK only if ad sign-ups start training and paying and we want to scale.
+- **Seasonal plan (from 30 Nov):** see section 11.
 - *Original plan (superseded by the test above):* leave it until **Saturday**. If hero and goodbye are still near £0, **pause excuses for Saturday and Sunday** so they get shown, then compare cost per sign-up (aim for about £10 or less) and keep the winners. The proper alternative is Meta's **A/B test** (Experiments, on a computer).
 - **Next creative to test:** another **video**, probably the talking-to-camera reel with the best watch time.
 - **Log spend** in Setmodo Admin → Ad spend. Admin's funnel shows App Store taps and sign-ups by platform.
@@ -344,4 +346,15 @@ The test for every post: **would a gym-goer stop scrolling, and would they send 
 - The wordmark top-left.
 
 **No** hand-drawn crosses, tilted text boxes or emoji on covers. Emoji are fine sparingly inside fun reels; covers and carousels stay clean and premium.
+
+## 11. Seasonal calendar
+
+| When | Angle | Ads | Organic |
+|---|---|---|---|
+| 1–23 Dec | **"Stay on track through December" / "Christmas-proof your training"**: 2–3 sessions a week keeps your strength; start now and be 4 weeks ahead of January | Keep £10/day; ad costs are high before Christmas (everyone's advertising) | Festive touches, still professional (no clip-art): Christmas-party vs leg-day jokes, "12 workouts of Christmas" countdown series |
+| 24–26 Dec | Light touch: "Merry Christmas from one lifter" (founder) | Keep running | One founder post |
+| 27 Dec–31 Jan | **"New Year: start with a plan, not a feeling" / "Don't wait for the 1st"**: the year's biggest intent to start training, and ad costs drop after Christmas | **Best time to scale**: about £20–30/day if ad sign-ups are training | Beginner-friendly: pick a split, first workout, beat last week |
+| Feb | "Still going? Most people quit by now": consistency, the "Quitter's Day" angle (2nd Friday of January onwards) | Back to normal | Retention-focused |
+
+Rules: never invent discounts or offers (only Ben decides those). Festive styling stays on brand (dark/lime, one small seasonal accent), not red-and-green clip-art.
 
