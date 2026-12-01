@@ -13,9 +13,15 @@ describe("Apple Health workout window", () => {
     expect(w).toEqual({ start: Date.parse("2026-11-18T05:35:00Z"), end: now.getTime() });
   });
 
-  it("ends 5 minutes after the last set when the workout was left open", () => {
+  it("uses the real finish time when it's within 30 minutes of the last set", () => {
+    // Last set at 4 min, Finish at 11 min: Health shows 11 min, like the app's history.
+    const w = healthWorkoutWindow(doc("2026-12-01T13:00:00Z", ["2026-12-01T13:04:00Z"]), new Date("2026-12-01T13:11:00Z"));
+    expect(w!.end - w!.start).toBe(11 * 60_000);
+  });
+
+  it("ends 30 minutes after the last set when the workout was left open", () => {
     const w = healthWorkoutWindow(doc("2026-11-18T05:35:00Z", ["2026-11-18T06:10:00Z"]), new Date("2026-11-18T09:00:00Z"));
-    expect(w!.end).toBe(Date.parse("2026-11-18T06:15:00Z"));
+    expect(w!.end).toBe(Date.parse("2026-11-18T06:40:00Z"));
   });
 
   it("skips past workouts logged later and workouts with no ticked set", () => {

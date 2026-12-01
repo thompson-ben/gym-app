@@ -5,8 +5,11 @@
 
 import type { SessionDoc } from "./types";
 
-/** If the workout was left open, it ends this long after the last ticked set. */
-export const HEALTH_END_GRACE_MS = 5 * 60_000;
+/**
+ * Health uses the real finish time, the same as the app's history, unless Finish came more than
+ * this long after the last ticked set (a workout left open), when it ends this long after that set.
+ */
+export const HEALTH_END_GRACE_MS = 30 * 60_000;
 const MIN_MS = 60_000;
 
 /**
