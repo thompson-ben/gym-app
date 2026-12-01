@@ -1,5 +1,7 @@
 # iOS 1.3 release: Apple Health + estimated calories (in progress)
 
+**Update 1 Dec:** the Mac was on #77 and synced, Version 1.3 / Build 6 set, HealthKit and Sign In with Apple checked, **1.3 (6) uploaded**. Next: TestFlight test (calories), then submit.
+
 **Decision (27 Nov):** 1.2 (build 5) was tested OK on TestFlight but **not submitted**. We're skipping it and shipping **1.3** instead, with Apple Health and estimated calories (PR #77, merged). Steps:
 1. On the Mac: `git pull origin claude/gym-app-initial-setup-ynpzxt`, then `npx cap sync ios`.
 2. Xcode → General: Version **1.3**, Build **6**. ⇧⌘K, Archive, Upload.
