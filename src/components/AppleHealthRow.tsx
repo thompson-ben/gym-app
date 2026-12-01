@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { bodyKgRaw, caloriesEnabled, healthEnabled, healthSupport, requestHealthAccess, setBodyKg, setCaloriesEnabled, setHealthEnabled } from "@/lib/native-health";
 import { formatWeightValue, fromUnit, type WeightUnit } from "@/lib/units";
@@ -135,7 +136,12 @@ export function AppleHealthRow({ unit = "kg" }: { unit?: WeightUnit }) {
               </span>
             </label>
           ) : null}
-          {calories ? <p className="pb-2 text-xs text-faint">Kept on this phone only. Used just for the calorie estimate.</p> : null}
+          <p className="pb-2 text-xs text-faint">
+            {calories ? "Your weight is kept on this phone only. " : null}
+            <Link href="/profile/support?faq=calories#faq-calories" className="underline underline-offset-2">
+              How are time and calories worked out?
+            </Link>
+          </p>
         </>
       ) : null}
       {note ? <p role="status" className="pb-2 text-sm text-muted">{note}</p> : null}

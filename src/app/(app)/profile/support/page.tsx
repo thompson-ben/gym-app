@@ -10,7 +10,9 @@ import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Help & support" };
 
-export default async function SupportPage() {
+export default async function SupportPage({ searchParams }: { searchParams: Promise<{ faq?: string }> }) {
+  // Linked from elsewhere in the app (e.g. Apple Health in Profile): open that answer.
+  const openFaq = (await searchParams).faq ?? null;
   const { supabase } = await requireUser();
   // Missing before migration 30: the messages section is hidden and email is offered instead.
   const { data, error } = await supabase
@@ -33,7 +35,7 @@ export default async function SupportPage() {
               <SectionTitle>{g.title}</SectionTitle>
               <div className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface">
                 {g.items.map((f) => (
-                  <details key={f.q} className="group">
+                  <details key={f.q} id={f.id ? `faq-${f.id}` : undefined} open={Boolean(f.id && f.id === openFaq)} className="group scroll-mt-6">
                     <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 py-3 font-medium hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden">
                       <span className="min-w-0 flex-1">{f.q}</span>
                       <IconChevronDown className="shrink-0 text-faint transition-transform group-open:rotate-180" />
