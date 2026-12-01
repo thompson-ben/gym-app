@@ -80,7 +80,8 @@ export function validateMessage(subject: string | null, body: string): string | 
   return null;
 }
 
-export type FaqItem = { q: string; a: string };
+/** `id` lets a link open that answer: /profile/support?faq=<id>. */
+export type FaqItem = { q: string; a: string; id?: string };
 export type FaqGroup = { title: string; items: FaqItem[] };
 
 export const SUPPORT_FAQ: FaqGroup[] = [
@@ -100,6 +101,31 @@ export const SUPPORT_FAQ: FaqGroup[] = [
       { q: "How do I log a superset?", a: "In the workout editor, tap Superset with next on the first exercise. During the workout they’re grouped as A1, A2, and the rest timer starts only after a set of each." },
       { q: "I made a mistake in a workout I’ve finished. Can I fix it?", a: "Yes. Open it from History and tap Edit. Records and progress update to match." },
       { q: "Can I switch between kg and lb?", a: "Yes, in Profile → Weight unit. Everything converts exactly, and you can switch back any time." },
+    ],
+  },
+  {
+    title: "Apple Health",
+    items: [
+      {
+        id: "apple-health",
+        q: "How do I save workouts to Apple Health?",
+        a: "In the iPhone app, go to Profile → Workout preferences and turn on Save workouts to Apple Health, then allow Workouts (and Active Energy for calories). Each finished workout then appears in Health and Fitness as Traditional Strength Training. Setmodo only saves workouts; it never reads your Health data.",
+      },
+      {
+        id: "calories",
+        q: "How are calories and workout time worked out?",
+        a: "Time: from when you start the workout to when you tap Finish, but never more than 5 minutes after your last ticked set, so time spent chatting, showering or forgetting to tap Finish doesn’t count. Past workouts logged later aren’t saved to Health. Calories: an estimate of the extra energy used lifting weights, about 3.5 kcal per kg of body weight per hour of training. For example, a 55-minute session at 80 kg is about 257 kcal. Real numbers vary with how hard you train, so treat it as a guide.",
+      },
+      {
+        id: "apple-watch",
+        q: "I wear an Apple Watch. Should I turn calories off?",
+        a: "Yes, if you also record your gym sessions as a workout on your Watch. Your Watch already measures calories from your heart rate, so Setmodo’s estimate would count them twice. Turn off Include estimated calories in Profile; your workouts still save to Health.",
+      },
+      {
+        id: "health-missing",
+        q: "My workout isn’t showing in Health, or shows no calories.",
+        a: "Check Setmodo is allowed: Health app → your profile picture → Apps → Setmodo, and turn on Workouts and Active Energy. For calories, also add your body weight in Profile. Only workouts finished in the iPhone app (version 1.3 or later) are saved.",
+      },
     ],
   },
   {
