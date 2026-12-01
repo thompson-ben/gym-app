@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { bodyKgRaw, caloriesEnabled, healthEnabled, healthSupport, requestHealthAccess, setBodyKg, setCaloriesEnabled, setHealthEnabled } from "@/lib/native-health";
 import { formatWeightValue, fromUnit, type WeightUnit } from "@/lib/units";
 import { cx } from "./ui";
@@ -48,6 +48,17 @@ export function AppleHealthRow({ unit = "kg" }: { unit?: WeightUnit }) {
       live = false;
     };
   }, []);
+
+  // People who turned Health on before calories existed (1.2) never saw the Active Energy
+  // permission, and calories are on by default. Ask once the calorie settings are showing;
+  // iOS only shows the sheet for types not decided yet, so this is silent afterwards.
+  const askedEnergy = useRef(false);
+  useEffect(() => {
+    if (support.calories && on && calories && !askedEnergy.current) {
+      askedEnergy.current = true;
+      void requestHealthAccess();
+    }
+  }, [support.calories, on, calories]);
 
   async function toggle() {
     setNote(null);
