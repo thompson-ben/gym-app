@@ -1,5 +1,7 @@
 # iOS 1.3 release: Apple Health + estimated calories (in progress)
 
+**Update 1 Dec, evening:** ✅ **1.3 approved** and released automatically. #81 (landing page Apple Health) merged. Remaining: reply to the member who asked for Apple Health, with a fresh trial.
+
 **Update 1 Dec, 1:54pm:** **1.3 (6) submitted for review** (automatic release). Web fixes merged: #78 (Active Energy permission prompt), #80 (Apple Health FAQ). #79 (longer Health timing) closed: we keep the 5-minute rule and explain it in the FAQ. **When approved:** merge #81 (landing page Apple Health), reply to the member who asked for it (with a fresh trial), and mark Apple Health as live in playbook section 9.
 
 **Update 1 Dec:** the Mac was on #77 and synced, Version 1.3 / Build 6 set, HealthKit and Sign In with Apple checked, **1.3 (6) uploaded**. Next: TestFlight test (calories), then submit.

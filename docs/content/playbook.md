@@ -209,7 +209,7 @@ Add a row for each talking-to-camera or trial reel, and fill in the numbers afte
 - [ ] Fill in the "It's just me" numbers (views, average watch time, retention drop-off)
 - [ ] Ads: 23 Nov review (Admin → Trained column), then start the App promotion test ([`ads-app-promotion.md`](ads-app-promotion.md))
 - [ ] Hook test: compare 23 Nov reel A ("POV: it's 5:30am…") against trial reel B ("Can't remember what you lifted last week?") on average watch time, and note the winner under "What we've learned"
-- [ ] Once iOS 1.2 is live: a post announcing **Apple Health** (see section 9: don't claim it before then)
+- [ ] **Apple Health is live (1.3, 1 Dec):** an announcement reel + carousel, and the Apple Health ad
 - [ ] Film **A. 5:30am brain** on the next training morning, plus the after-gym story
 - [ ] Start the **5:30am club · Day N** series (2–3 a week)
 - [ ] Film **C. Rate my split** and **D. What members have asked for** on a rest day (check the real member count first)
@@ -226,7 +226,8 @@ Add a row for each talking-to-camera or trial reel, and fill in the numbers afte
 - **Train together:** plan a group workout with friends.
 - **Import** history from other apps (CSV).
 - **Made by one person** (Ben, in Norfolk), who reads every message.
-- **Not yet, so don't claim:** Apple Health (coming in iOS 1.2), Apple Watch, friends feeds and badges (planned), Android app (the website works on Android).
+- **Apple Health (live from iOS 1.3, 1 Dec 2026):** in the iPhone app, finished workouts save to Apple Health as strength training, with estimated calories (from body weight), and count towards Activity rings. Write-only: Setmodo never reads Health data. Apple Watch wearers can turn calories off.
+- **Not yet, so don't claim:** Apple Watch app, friends feeds and badges (planned), Android app (the website works on Android).
 - Never invent member numbers, reviews, testimonials, discounts or offers.
 
 ### Weekly themes (so the week has variety)
