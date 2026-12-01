@@ -3,7 +3,7 @@ import { Compare } from "./Compare";
 import { Founder } from "./Founder";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { IconChart, IconCheck, IconCloudOff, IconDumbbell, IconHistory, IconLayers, IconShare, IconTimer, IconArrowUpRight } from "../icons";
+import { IconChart, IconCheck, IconCloudOff, IconDumbbell, IconHeart, IconHistory, IconLayers, IconShare, IconTimer, IconArrowUpRight } from "../icons";
 import { buttonClass, cx } from "../styles";
 import { Wordmark } from "../Wordmark";
 import { PLANS, YEARLY_PER_MONTH, YEARLY_SAVING_PCT } from "@/lib/billing/plans";
@@ -55,7 +55,7 @@ function Cta({ className, label = "Start free", track }: { className?: string; l
 const FACTS = [
   { icon: IconCloudOff, label: "Works with no signal" },
   { icon: IconDumbbell, label: "Kilograms or pounds" },
-  { icon: IconHistory, label: "Export your data any time" },
+  { icon: IconHeart, label: "Saves to Apple Health" },
   { icon: IconCheck, label: "No ads, no social feed" },
 ];
 
@@ -128,9 +128,9 @@ const BENEFITS = [
 ];
 
 const GRID = [
+  { icon: IconHeart, title: "Works with Apple Health", body: "On iPhone, every finished workout saves to Health as strength training, with estimated calories, so it counts towards your Activity rings." },
   { icon: IconCloudOff, title: "Built for basement gyms", body: "Everything saves on your phone first and syncs when you’re back online. No signal, no problem." },
   { icon: IconTimer, title: "Rest timer that keeps time", body: "Counts from the clock, not the screen, so it stays right when your phone locks." },
-  { icon: IconChart, title: "Records you can trust", body: "Heaviest load, best estimated 1RM and most reps, worked out from your real history." },
   { icon: IconLayers, title: "Splits that evolve", body: "Change programmes as often as you like. Every exercise keeps its full history." },
   { icon: IconShare, title: "Share a split", body: "Send your programme to a training partner. They get the plan, never your weights." },
   { icon: IconDumbbell, title: "Kilograms or pounds", body: "Train in kg or lb. Switch any time and everything converts exactly." },
@@ -140,6 +140,10 @@ const FAQ: { q: string; a: ReactNode }[] = [
   {
     q: "Is there an app to download?",
     a: "Yes, on iPhone: search for Setmodo on the App Store. On Android or a computer, Setmodo runs in your browser: add it to your home screen and it opens full screen with its own icon. Your account and history are the same everywhere, so you can switch between them any time.",
+  },
+  {
+    q: "Does it work with Apple Health?",
+    a: "Yes, in the iPhone app. Turn it on in Profile and every finished workout saves to Apple Health as strength training, with estimated calories, so it counts towards your Activity rings. Setmodo only saves your workouts; it never reads your Health data. Wear an Apple Watch? You can turn the calorie estimate off so nothing is counted twice.",
   },
   {
     q: "What happens when my trial ends?",

@@ -76,4 +76,5 @@ export const IconPlay = (p: IconProps) => <Icon {...p}><path d="m7 4 13 8-13 8V4
 export const IconArchive = (p: IconProps) => (
   <Icon {...p}><rect x="2" y="3" width="20" height="5" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" /></Icon>
 );
+export const IconHeart = (p: IconProps) => <Icon {...p}><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z" /></Icon>;
 export const IconArrowUpRight = (p: IconProps) => <Icon {...p}><path d="M7 17 17 7M8 7h9v9" /></Icon>;

@@ -13,6 +13,7 @@ const ROWS: { label: string; setmodo: string; others: [string, string, string] }
   { label: "Records and progress", setmodo: "Charts and records for every lift", others: ["None", "Charts you build", "Usually"] },
   { label: "No signal at the gym", setmodo: "Saves on your phone, syncs later", others: ["Works", "Often won’t load", "Varies"] },
   { label: "Training with friends", setmodo: "Same plan, everyone logs their own", others: ["No", "A shared sheet", "Rarely"] },
+  { label: "Apple Health", setmodo: "Every workout saved, with calories", others: ["No", "No", "Some do"] },
   { label: "Bringing your history", setmodo: "Import from Strong or Hevy", others: ["Type it in again", "Copy and paste", "Varies"] },
   { label: "Getting your data out", setmodo: "Spreadsheet or JSON, any time", others: ["It’s on paper", "It’s the spreadsheet", "Sometimes paid"] },
 ];
