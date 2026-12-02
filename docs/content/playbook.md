@@ -7,6 +7,8 @@ Other files in this folder:
 - [`ads-app-promotion.md`](ads-app-promotion.md): step-by-step setup for the App Store install campaign
 - [`scripts.md`](scripts.md): the earlier word-for-word scripts (kept for ideas; Ben found full scripts didn't sound natural)
 
+**Read section 12 (v2, based on real numbers) first, then section 0.** Where they differ, section 12 wins.
+
 **Read section 0 first.** It's the quality bar, with templates in [`templates/`](templates/).
 
 **Daily content is automated.** A scheduled task ("Daily Instagram content", 6:38am UK every day) reads this playbook, makes the day's set and sends it to Ben's phone with captions. It logs each day in section 7. **Section 9 is written for it**: the facts it may claim, the weekly themes, the assets and the idea bank. Anything agreed about content should be added here, because the task only knows what's in this file.
@@ -365,4 +367,33 @@ The test for every post: **would a gym-goer stop scrolling, and would they send 
 | Feb | "Still going? Most people quit by now": consistency, the "Quitter's Day" angle (2nd Friday of January onwards) | Back to normal | Retention-focused |
 
 Rules: never invent discounts or offers (only Ben decides those). Festive styling stays on brand (dark/lime, one small seasonal accent), not red-and-green clip-art.
+
+## 12. v2: what the numbers say (2 Dec 2026) — read this first
+
+Views from the Instagram grid and trial reels on 2 Dec. Older posts have had longer to collect views, so look at the patterns, not single numbers.
+
+| Post | Views | Why it worked or didn't |
+|---|---|---|
+| "Same weight every week?" with a huge lime "+2.5 kg" chip | 350 | One question, ONE huge sticker, a simple phone |
+| "Two lifts. One round." with a huge "A1 → A2" chip | 337 | Same style |
+| "14 days free" | 294 | A giant number, almost nothing else |
+| Gym excuses (trial reel) | 256 | Bold text only, crossed out, humour. 3–10× other trial reels, and the best ad |
+| "I had to rename my app TWICE" (Ben on camera) | 225 | Face + story |
+| "Benching the same weight every week?" with a red STUCK stamp | 171 | Plateau + specific numbers + one big stamp |
+| "Was it 60 or 62.5?" | 165 | Specific-number question |
+| Carousel "When should you add weight?" | 107 | Practical, saveable |
+| Recent before/after style (two cards + phone + chips + three-line headline) | 11–89 | Busy, small text at grid size, all look alike |
+| Brand / founder / seasonal carousels ("4 signs", "I built…", "Christmas-proof") | 22–42 | Less useful than how-to posts |
+
+### The v2 rules
+1. **One big thing per screen and per cover.** One huge line plus ONE huge element (a lime chip like "+2.5 kg", a stamp like "STUCK", a giant number). Text fills at least a third of the grid tile. **No more double cards + phone + chips on covers.** It must read at thumbnail size.
+2. **Lead with the plateau.** At least 3 days a week the hook is about being stuck, with specific numbers: "Same weight every week?", "60 or 62.5?", "Bench hasn't moved since September?"
+3. **Text-led reels for strangers.** Most reels (and all trial reels) use the excuses style: bold kinetic typography, fast lines, crossed out, humour. The app appears only as the payoff, for 2–3 s: one real screenshot, one zoom, ONE big chip. No full walkthroughs.
+4. **Trial reels test a different FORMAT**, not just a different first line. Default trial format: the excuses-style text reel.
+5. **Carousels are practical cheat sheets** (rep ranges, rest times, when to add weight, deloads, warm-up sets, how many sets per week). Brand and founder stories go in reels or talking-to-camera, not carousels.
+6. **Ben on camera once a week** (Thursday): give him talking points for a 20–30 s video, with a plateau or founder hook. Faces outperform graphics.
+7. Keep the section 0 basics: real app screens only (never drawn), professional covers, lime end card with one action, captions ending "Comment APP".
+
+### Weekly numbers
+Every Sunday Ben sends screenshots of the grid and trial reels (view counts). Add them to this table, and update the rules above when a pattern changes.
 
