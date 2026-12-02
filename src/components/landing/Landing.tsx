@@ -231,7 +231,11 @@ export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolea
           </div>
           <div className="flex items-center gap-2">
             <TrackedLink track="nav_signin" href="/sign-in" className={buttonClass("ghost", "md", "px-4")}>Sign in</TrackedLink>
-            <TrackedLink track="nav_start" href={SIGN_UP} className={buttonClass("primary", "md", "px-4")}>Start free</TrackedLink>
+            {ios ? (
+              <TrackedLink track="nav_app_store" href={APP_STORE_URL} target="_blank" rel="noopener" className={buttonClass("primary", "md", "px-4")}>Get the app</TrackedLink>
+            ) : (
+              <TrackedLink track="nav_start" href={SIGN_UP} className={buttonClass("primary", "md", "px-4")}>Start free</TrackedLink>
+            )}
           </div>
         </nav>
       </header>
@@ -258,9 +262,6 @@ export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolea
                 {ios ? (
                   <>
                     <AppStoreBadge track="hero_app_store" large />
-                    <p className="text-sm text-fg/80">
-                      or <TrackedLink track="hero_start" href={SIGN_UP} className="underline underline-offset-4">start free in your browser</TrackedLink>
-                    </p>
                   </>
                 ) : (
                   <>
