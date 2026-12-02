@@ -15,3 +15,9 @@ export function isNativeAppUserAgent(ua: string | null | undefined): boolean {
 export function isNativeApp(): boolean {
   return typeof navigator !== "undefined" && isNativeAppUserAgent(navigator.userAgent);
 }
+
+/** An iPhone or iPad web browser (Safari, or the Instagram/Facebook in-app browser), not the app itself. */
+export function isIosBrowserUserAgent(ua: string | null | undefined): boolean {
+  const u = ua ?? "";
+  return /\b(iPhone|iPad|iPod)\b/.test(u) && !isNativeAppUserAgent(u);
+}
