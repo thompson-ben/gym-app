@@ -10,6 +10,7 @@ import { PLANS, YEARLY_PER_MONTH, YEARLY_SAVING_PCT } from "@/lib/billing/plans"
 import { COMPANY, COMPANY_LINE, CONTACT_EMAIL } from "@/lib/company";
 import { APP_STORE_URL } from "@/lib/site";
 import { PricingSeen } from "./PricingSeen";
+import { StickyGetApp } from "./StickyGetApp";
 import { ScrollDepth, TrackedLink } from "./Tracked";
 
 /**
@@ -31,12 +32,38 @@ export function Phone({ src, alt, priority, className }: { src: string; alt: str
 }
 
 /** Apple's official "Download on the App Store" badge (public/badges), unaltered as Apple requires. */
-function AppStoreBadge({ track, className }: { track: string; className?: string }) {
+function AppStoreBadge({ track, className, large }: { track: string; className?: string; large?: boolean }) {
   return (
     <TrackedLink track={track} href={APP_STORE_URL} target="_blank" rel="noopener" className={cx("shrink-0", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/badges/app-store-black.svg" alt="Download on the App Store" width={150} height={50} className="block h-[50px] w-auto" />
+      <img src="/badges/app-store-black.svg" alt="Download on the App Store" width={large ? 168 : 150} height={large ? 56 : 50} className={cx("block w-auto", large ? "h-[56px]" : "h-[50px]")} />
     </TrackedLink>
+  );
+}
+
+/** A realistic iPhone around a real app screenshot: titanium edge, Dynamic Island, status bar. */
+function IPhone({ src, alt, className, priority }: { src: string; alt: string; className?: string; priority?: boolean }) {
+  return (
+    <div className={cx("relative aspect-[1170/2620]", className)}>
+      <span aria-hidden="true" className="absolute top-[16%] -left-[3px] h-[5%] w-1 rounded-sm bg-[#5b6066]" />
+      <span aria-hidden="true" className="absolute top-[23%] -left-[3px] h-[9%] w-1 rounded-sm bg-[#5b6066]" />
+      <span aria-hidden="true" className="absolute top-[34%] -left-[3px] h-[9%] w-1 rounded-sm bg-[#5b6066]" />
+      <span aria-hidden="true" className="absolute top-[26%] -right-[3px] h-[14%] w-1 rounded-sm bg-[#5b6066]" />
+      <div className="absolute inset-0 rounded-[18%/8.3%] bg-[linear-gradient(140deg,#8d939a_0%,#3c4045_18%,#26292d_50%,#4a4f55_82%,#9aa0a6_100%)] shadow-[0_50px_90px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.08)]" />
+      <div className="absolute inset-[3px] rounded-[17.2%/7.9%] bg-[#050505]" />
+      <div className="absolute inset-[3.2%] overflow-hidden rounded-[15%/7%] bg-[#131416]">
+        <div aria-hidden="true" className="flex h-[4.4%] items-center justify-between px-[9%] pt-[1.5%] text-[clamp(9px,3.3cqw,13px)] font-semibold text-white [container-type:inline-size]">
+          <span>5:41</span>
+          <span className="flex items-center gap-1">
+            <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#fff"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#fff"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#fff"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#fff"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" stroke="#fff" strokeOpacity=".5" fill="none"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#fff"/></svg>
+          </span>
+        </div>
+        <Image src={src} alt={alt} width={1170} height={2532} priority={priority} sizes="(min-width: 1024px) 340px, 75vw" className="block h-auto w-full" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgb(255_255_255/0.10)_0%,transparent_28%)]" />
+      </div>
+      <span aria-hidden="true" className="absolute top-[2.6%] left-1/2 h-[3.2%] w-[29%] -translate-x-1/2 rounded-full bg-black" />
+    </div>
   );
 }
 
@@ -184,16 +211,14 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
 ];
 
-const HERO_BODY = "Setmodo plans your split, puts last session beside every set, and tells you when it’s time to add weight. Fast enough for the gym floor, and it works without signal.";
-
 const COST_FREE = "Setmodo is free during early access, with no card needed. If pricing ever changes, you’ll hear from us first, and nothing is ever charged automatically.";
 const COST_PAID = `Every account starts with a 14-day free trial, no card needed. After that it’s ${PLANS.monthly.price} a month or ${PLANS.yearly.price} a year (${YEARLY_PER_MONTH} a month). Prices include VAT. Cancel any time. Nothing you’ve logged is ever deleted for not paying, and you can always export it.`;
 
 /** paidPlans: new sign-ups get a 14-day trial then a paid plan (otherwise: free early access). */
-export function Landing({ paidPlans = false }: { paidPlans?: boolean }) {
+export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolean; ios?: boolean }) {
   const faq = [...FAQ, { q: "What does it cost?", a: paidPlans ? COST_PAID : COST_FREE }];
   return (
-    <div className="min-h-dvh overflow-x-clip bg-bg text-fg">
+    <div className="min-h-dvh overflow-x-clip bg-bg pb-20 text-fg lg:pb-0">
       {/* Navigation */}
       <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/80 pt-safe backdrop-blur-xl">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
@@ -206,45 +231,76 @@ export function Landing({ paidPlans = false }: { paidPlans?: boolean }) {
           </div>
           <div className="flex items-center gap-2">
             <TrackedLink track="nav_signin" href="/sign-in" className={buttonClass("ghost", "md", "px-4")}>Sign in</TrackedLink>
-            <TrackedLink track="nav_start" href={SIGN_UP} className={buttonClass("primary", "md", "px-4")}>Start free</TrackedLink>
+            {ios ? (
+              <TrackedLink track="nav_app_store" href={APP_STORE_URL} target="_blank" rel="noopener" className={buttonClass("primary", "md", "px-4")}>Get the app</TrackedLink>
+            ) : (
+              <TrackedLink track="nav_start" href={SIGN_UP} className={buttonClass("primary", "md", "px-4")}>Start free</TrackedLink>
+            )}
           </div>
         </nav>
       </header>
 
       <main>
-        {/* Hero */}
+        {/* Hero: everything that matters fits on the first screen of a phone, including inside
+            Instagram's browser (no Safari app banner there). iPhone visitors get the App Store badge
+            first; everyone else gets Start free first. */}
         <section className="relative">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-40 h-[42rem] bg-[radial-gradient(50%_50%_at_60%_40%,rgb(195_237_137/0.16),transparent)]" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pt-14 pb-14 md:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:pb-16">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-40 h-[56rem] bg-[radial-gradient(45%_40%_at_50%_70%,rgb(195_237_137/0.20),transparent),radial-gradient(40%_25%_at_50%_15%,rgb(195_237_137/0.10),transparent)] lg:bg-[radial-gradient(45%_50%_at_75%_50%,rgb(195_237_137/0.18),transparent)]" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 md:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:pt-20 lg:pb-16">
             <div className="text-center lg:text-left">
-              <Eyebrow>Workout planner &amp; tracker</Eyebrow>
-              <h1 className="mt-5 text-[2.6rem] leading-[1.04] font-bold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.25rem]">
-                Know exactly what to lift next.
+              <a href="#apple-health" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold">
+                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] tracking-[0.06em] text-accent-ink">NEW</span>
+                Now works with Apple Health <span aria-hidden="true">❤️</span>
+              </a>
+              <h1 className="mt-5 text-[2.75rem] leading-[0.98] font-extrabold tracking-[-0.055em] text-balance sm:text-6xl lg:text-[4.5rem]">
+                Know exactly what to lift <span className="text-accent-text">next.</span>
               </h1>
-              <p className="mt-4 text-xl font-semibold tracking-tight text-accent-text sm:text-2xl">Stop guessing. Start progressing.</p>
-              <p className="mx-auto mt-6 hidden max-w-xl text-lg leading-relaxed text-muted text-pretty lg:mx-0 lg:block lg:text-xl">{HERO_BODY}</p>
-              <div className="mt-7 flex lg:mt-9 flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
-                <Cta track="hero_start" className="w-full sm:w-auto" label="Start training free" />
-                <TrackedLink track="hero_try" href="/try" className={buttonClass("secondary", "lg", "w-full px-7 sm:w-auto")}>Try a workout, no sign-up</TrackedLink>
+              <p className="mx-auto mt-4 max-w-md text-[17px] leading-snug text-muted lg:mx-0 lg:max-w-xl lg:text-xl">
+                Last time’s numbers beside every set. It tells you when to add weight.
+              </p>
+              <div id="hero-cta" className="mt-6 flex flex-col items-center gap-3 lg:items-start">
+                {ios ? (
+                  <>
+                    <AppStoreBadge track="hero_app_store" large />
+                  </>
+                ) : (
+                  <>
+                    <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+                      <Cta track="hero_start" className="w-full sm:w-auto" label="Start training free" />
+                      <AppStoreBadge track="hero_app_store" />
+                    </div>
+                    <p className="text-sm text-fg/80">
+                      or <TrackedLink track="hero_try" href="/try" className="underline underline-offset-4">try a workout, no sign-up</TrackedLink>
+                    </p>
+                  </>
+                )}
               </div>
-              <p className="mt-5 text-sm text-faint">{paidPlans ? "14-day free trial" : "Free during early access"} · No card needed</p>
-              <div className="mt-5 hidden items-center gap-4 lg:flex">
-                <AppStoreBadge track="hero_app_store" />
-                <p className="text-sm text-faint">On Android or a computer, it runs in your browser.</p>
-              </div>
+              <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-faint lg:justify-start">
+                {[paidPlans ? "14 days free" : "Free during early access", "No card", "Works offline"].map((t) => (
+                  <span key={t}><span className="text-accent-text">✓</span> {t}</span>
+                ))}
+              </p>
             </div>
-            <div className="relative mx-auto -mt-4 h-[31rem] w-full max-w-[22rem] sm:h-[36rem] sm:max-w-[26rem] lg:mt-0">
-              <Phone src="/landing/target-hit.png" alt="" className="absolute top-12 right-0 w-[56%] rotate-[4deg]" />
-              <Phone src="/landing/logger.png" alt="The Setmodo workout logger showing a bench press target of 70 kg for 6 reps" priority className="absolute top-0 left-0 z-10 w-[60%] -rotate-[3deg]" />
-            </div>
-            {/* On phones the product shows first; the detail follows it. */}
-            <div className="-mt-6 text-center lg:hidden">
-              <p className="mx-auto max-w-xl text-lg leading-relaxed text-muted text-pretty">{HERO_BODY}</p>
-              <AppStoreBadge track="hero_app_store_mobile" className="mt-5 inline-block" />
-              <p className="mt-3 text-sm text-faint">On Android? Setmodo runs in your phone’s browser; add it to your home screen.</p>
+            <div className="relative mx-auto w-full max-w-[19rem] sm:max-w-[21rem]">
+              <IPhone src="/landing/logger.png" alt="The Setmodo workout logger: bench press with last time’s numbers beside every set" priority />
+              <span aria-hidden="true" className="absolute top-[9%] -right-6 rotate-[4deg] rounded-2xl bg-white px-4 py-2.5 text-[20px] font-extrabold text-[#131416] shadow-[0_18px_40px_rgb(0_0_0/0.55)] sm:-right-10">+2.5 kg 🎯</span>
+              <span aria-hidden="true" className="absolute top-[25.5%] -left-6 -rotate-[4deg] rounded-2xl bg-accent px-3.5 py-2.5 text-[18px] font-extrabold text-accent-ink shadow-[0_18px_40px_rgb(0_0_0/0.55)] sm:-left-12">Last time: 67.5 × 10</span>
             </div>
           </div>
         </section>
+        <StickyGetApp watchId="hero-cta">
+          {ios ? (
+            <div className="flex items-center gap-3">
+              <AppStoreBadge track="sticky_app_store" />
+              <p className="min-w-0 flex-1 text-[13px] leading-tight"><span className="font-semibold">{paidPlans ? "Free for 14 days" : "Free during early access"}</span><br /><span className="text-muted">No card needed</span></p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-[13px] leading-tight"><span className="font-semibold">{paidPlans ? "Free for 14 days" : "Free during early access"}</span><br /><span className="text-muted">No card needed</span></p>
+              <Cta track="sticky_start" className="px-5" label="Start free" />
+            </div>
+          )}
+        </StickyGetApp>
 
         {/* Core benefits */}
         <section aria-label="Why Setmodo" className="mx-auto max-w-6xl px-5 pb-16">
@@ -326,7 +382,7 @@ export function Landing({ paidPlans = false }: { paidPlans?: boolean }) {
             </div>
             <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {GRID.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="rounded-3xl border border-line bg-surface p-7">
+                <li key={title} id={title === "Works with Apple Health" ? "apple-health" : undefined} className="scroll-mt-24 rounded-3xl border border-line bg-surface p-7">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent-text"><Icon size={22} /></span>
                   <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
                   <p className="mt-2 leading-relaxed text-muted">{body}</p>
