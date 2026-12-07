@@ -305,10 +305,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </table>
               <p className="border-t border-line px-4 py-2.5 text-xs text-faint">
                 Sign-ups are credited to where someone first came from. Someone who saw an ad and later typed the address counts as Direct; the
-                “How they heard about us” answers in More detail fill that gap.
+                “How they heard about us” answers under What members are telling us fill that gap.
               </p>
             </div>
           </Section>
+
+          {surveys ? (
+            <Section id="feedback" title="What members are telling us" note="Survey answers and comments from the app and emails. Replies to the check-in emails arrive at hello@setmodo.com.">
+              <Surveys s={surveys} />
+            </Section>
+          ) : null}
 
           <Section
             id="sharing"
@@ -424,12 +430,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <p className="mt-2 text-sm text-faint">
               {trainingDays.picked} {trainingDays.picked === 1 ? "customer has" : "customers have"} picked their days, {trainingDays.skipped} skipped. Asked on Train once a split is ready, before a first workout.
             </p>
-          </Sub>
-        ) : null}
-
-        {surveys ? (
-          <Sub title="Feedback">
-            <Surveys s={surveys} />
           </Sub>
         ) : null}
 
