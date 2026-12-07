@@ -9,7 +9,7 @@ export const DAY_SHORT: Record<Weekday, string> = { 1: "Mon", 2: "Tue", 3: "Wed"
 export const DAY_NAME: Record<Weekday, string> = { 1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday" };
 
 /** How many reminder emails someone gets on their training days before their first workout. */
-export const MAX_TRAINING_REMINDERS = 4;
+export const MAX_TRAINING_REMINDERS = 2;
 
 /** Valid, unique and in week order; anything else is dropped. */
 export function normalizeDays(days: readonly number[] | null | undefined): Weekday[] {

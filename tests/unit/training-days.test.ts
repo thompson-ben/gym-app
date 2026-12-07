@@ -37,8 +37,8 @@ describe("training-day email", () => {
     expect(m.text).toContain("until your first workout, then stop");
   });
 
-  it("without a split, suggests picking one; the fourth says it's the last; names are escaped", () => {
-    const m = trainingDayEmail({ ...base, displayName: "<b>x</b>", splitName: null, workoutName: null, remindersSent: 3 }, new Date("2026-10-22T09:00:00Z"));
+  it("without a split, suggests picking one; the second says it's the last; names are escaped", () => {
+    const m = trainingDayEmail({ ...base, displayName: "<b>x</b>", splitName: null, workoutName: null, remindersSent: 1 }, new Date("2026-10-22T09:00:00Z"));
     expect(m.subject).toBe("Training today?");
     expect(m.html).toContain("Pick a split");
     expect(m.html).toContain("This is the last of these reminders");
