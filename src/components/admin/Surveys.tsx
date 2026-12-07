@@ -3,7 +3,7 @@ import { pct } from "@/lib/admin";
 import { formatDate } from "@/lib/format";
 import { SURVEY_TITLES, answerLabel } from "@/lib/surveys";
 
-const ORDER = ["heard_from", "trial_pulse", "trial_exit", "cancel_reason"];
+const ORDER = ["heard_from", "first_blocker", "trial_pulse", "trial_exit", "cancel_reason"];
 
 /** Answers to the one-question surveys: totals per question, by ad, and the latest comments. */
 export function Surveys({ s }: { s: AdminSurveys }) {
