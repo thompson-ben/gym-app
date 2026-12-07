@@ -68,9 +68,9 @@ describe("training days (migration 26)", () => {
       await pool.query("update profiles set reminder_emails = false where id = $1", [optedOut]);
       await pool.query("update memberships set trial_ends_at = now() - interval '1 day' where user_id = $1", [ended]);
       await pool.query("update memberships set first_workout_nudged_at = now() where user_id = $1", [nudged]);
-      await pool.query("update memberships set training_reminders_sent = 4 where user_id = $1", [capped]);
+      await pool.query("update memberships set training_reminders_sent = 2 where user_id = $1", [capped]);
 
-      await pool.query("update memberships set training_reminders_sent = 4 where training_reminders_sent < 4 and user_id <> all($1::uuid[])", [users]);
+      await pool.query("update memberships set training_reminders_sent = 2 where training_reminders_sent < 2 and user_id <> all($1::uuid[])", [users]);
       const due = async () => (await pool.query("select * from training_day_reminders_due($1)", [SECRET])).rows as { user_id: string; split_name: string | null; workout_name: string | null; training_days: number[]; reminders_sent: number }[];
       const rows = await due();
       const ids = rows.map((r) => r.user_id);
