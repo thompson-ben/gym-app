@@ -59,6 +59,61 @@ export async function cancelRestAlert(): Promise<void> {
   }
 }
 
+const FINISH_REMINDER_ID = 4202;
+const FINISH_REMINDER_AFTER_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * When to remind them to tap Finish: two hours after the last ticked set, or null when nothing is
+ * ticked or the workout is closed (pure, unit-tested). Each tick moves it on.
+ */
+export function finishReminderAt(exercises: { sets: { completed_at: string | null }[] }[], closed: boolean): number | null {
+  if (closed) return null;
+  let last = 0;
+  for (const e of exercises) for (const s of e.sets) if (s.completed_at) last = Math.max(last, Date.parse(s.completed_at) || 0);
+  return last ? last + FINISH_REMINDER_AFTER_MS : null;
+}
+
+/**
+ * "Forgot to tap Finish?": one local notification, moved on with every ticked set. Never asks for
+ * permission (it only goes to people who already allowed notifications); the daily job saves the
+ * workout anyway if they ignore it.
+ */
+export async function scheduleFinishReminder(at: number, workoutName: string): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    await LocalNotifications.cancel({ notifications: [{ id: FINISH_REMINDER_ID }] });
+    if (at <= Date.now()) return;
+    const { display } = await LocalNotifications.checkPermissions();
+    if (display !== "granted") return;
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: FINISH_REMINDER_ID,
+          title: "Forgot to tap Finish?",
+          body: `${workoutName || "Your workout"} is still open. Tap Finish to save it to your history.`,
+          schedule: { at: new Date(at), allowWhileIdle: true },
+          threadIdentifier: "finish",
+        },
+      ],
+    });
+  } catch {
+    /* plugin missing (an older app build) or refused */
+  }
+}
+
+/** Cancels the finish reminder, and clears it from the lock screen if it already fired. */
+export async function cancelFinishReminder(): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    await LocalNotifications.cancel({ notifications: [{ id: FINISH_REMINDER_ID }] });
+    await LocalNotifications.removeDeliveredNotificationsById?.({ ids: [FINISH_REMINDER_ID] });
+  } catch {
+    /* nothing to cancel */
+  }
+}
+
 /** A short buzz: "done" when rest ends or a hold reaches its target, "tap" when a hold starts. */
 export function buzz(kind: "done" | "tap"): void {
   if (isNativeApp()) {

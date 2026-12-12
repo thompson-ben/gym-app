@@ -24,7 +24,7 @@ import { hasUnsyncedChanges, removeRecord, type LocalRecord } from "@/lib/sessio
 import { adjustTimer, clockNow, startTimer } from "@/lib/timer";
 import { estimateActiveKcal, healthWorkoutWindow } from "@/lib/health";
 import { bodyKgRaw, caloriesEnabled, saveWorkoutToHealth } from "@/lib/native-health";
-import { cancelRestAlert, restAlertAt, scheduleRestAlert } from "@/lib/native-alerts";
+import { cancelFinishReminder, cancelRestAlert, finishReminderAt, restAlertAt, scheduleFinishReminder, scheduleRestAlert } from "@/lib/native-alerts";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { loadTargets } from "@/lib/targets";
 import { friendlyError } from "@/lib/supabase/errors";
@@ -261,6 +261,7 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
       }
       sync?.stop();
       void cancelRestAlert();
+      void cancelFinishReminder();
       // In the iOS app, when turned on in Profile: save it to Apple Health as strength training.
       const healthWindow = healthWorkoutWindow(recordRef.current.doc);
       if (healthWindow) {
@@ -291,6 +292,7 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
     }
     engine.current?.stop();
     void cancelRestAlert();
+    void cancelFinishReminder();
     removeRecord(window.localStorage, userId, doc.id);
     router.replace(savedForGym ? `/train?ready=${encodeURIComponent(doc.template_name)}` : "/train");
     router.refresh();
@@ -310,6 +312,13 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
     if (restAt) void scheduleRestAlert(restAt, doc.template_name);
     else void cancelRestAlert();
   }, [restAt, doc.template_name]);
+
+  // In the iOS app, "Forgot to tap Finish?" two hours after the last ticked set.
+  const finishAt = finishReminderAt(doc.exercises, closed);
+  useEffect(() => {
+    if (finishAt) void scheduleFinishReminder(finishAt, doc.template_name);
+    else void cancelFinishReminder();
+  }, [finishAt, doc.template_name]);
 
   return (
     <div className={cx("mx-auto w-full max-w-xl px-4 sm:px-6", record.rest ? "pb-[calc(15rem+env(safe-area-inset-bottom))]" : "pb-[calc(11rem+env(safe-area-inset-bottom))]")}>
