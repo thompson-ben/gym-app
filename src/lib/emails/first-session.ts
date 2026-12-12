@@ -15,6 +15,8 @@ export type FirstSessionData = {
   /** Null for accounts that aren't on a trial. */
   trialEndsAt: string | null;
   siteUrl: string;
+  /** The workout was left open and saved for them by the nightly auto-finish. */
+  autoSaved?: boolean;
 };
 
 const MODES: TrackingMode[] = ["weight_reps", "bodyweight_reps", "added_weight_reps", "duration", "added_weight_duration"];
@@ -56,12 +58,15 @@ export function firstSessionEmail(d: FirstSessionData, now = new Date()) {
   const next = `Next time you start ${esc(d.workoutName)}, these numbers sit beside every set. One more rep, or a little more weight, and you're progressing.`;
   const trial = trialLeft ? ` Your free trial has <strong>${trialLeft}</strong> left.` : "";
   const link = `${d.siteUrl}/train`;
+  const saved = d.autoSaved
+    ? "You didn't tap Finish, so I saved it for you. Nothing's lost. Next time, tap Finish at the end so it's saved straight away."
+    : null;
 
   const html = emailLayout({
     title: subject,
     preheader: `${d.workoutName}: ${sets} logged. Here's what to beat next time.`,
     heading: subject,
-    body: p(hi) + p(`You finished your first workout, <strong>${esc(d.workoutName)}</strong>: ${sets}${across}. That's the hardest one done.`) + table + p(next + trial),
+    body: p(hi) + p(`You finished your first workout, <strong>${esc(d.workoutName)}</strong>: ${sets}${across}. That's the hardest one done.`) + (saved ? p(esc(saved)) : "") + table + p(next + trial),
     button: { label: "Plan your next workout", href: link },
     after: appStoreNote(d.siteUrl, APP_STORE_URL),
     footer: "You're receiving this once, after your first workout in Setmodo.",
@@ -71,6 +76,7 @@ export function firstSessionEmail(d: FirstSessionData, now = new Date()) {
   const text = [
     first ? `Hi ${first},` : "Hi,",
     `You finished your first workout, ${d.workoutName}: ${sets}${across}. That's the hardest one done.`,
+    saved,
     count ? `Next time, beat these:\n${list}` : null,
     `Next time you start ${d.workoutName}, these numbers sit beside every set. One more rep, or a little more weight, and you're progressing.${trialLeft ? ` Your free trial has ${trialLeft} left.` : ""}`,
     link,

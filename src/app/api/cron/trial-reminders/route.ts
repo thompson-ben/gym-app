@@ -3,6 +3,7 @@ import { billingSecret } from "@/lib/billing/server";
 import { checkinEmail } from "@/lib/emails/checkin";
 import { firstSessionEmail, type FirstSessionExercise } from "@/lib/emails/first-session";
 import { firstWorkoutEmail } from "@/lib/emails/first-workout";
+import { lapsedEmail } from "@/lib/emails/lapsed";
 import { referralRewardEmail } from "@/lib/emails/referral-reward";
 import { trialEndedEmail } from "@/lib/emails/trial-ended";
 import { trialEndingEmail } from "@/lib/emails/trial-ending";
@@ -24,7 +25,8 @@ type Due = { user_id: string; email: string; display_name: string | null; trial_
  * the founder. Then emails everyone whose trial ends within 3 days (once each), anyone who earned
  * referral days since the last run, asks once why a trial ended without a plan, and nudges
  * new accounts that haven't logged a first workout by the next morning, and congratulates people
- * the morning after their first workout. Until that first workout,
+ * the morning after their first workout (including one they left open, which is saved for
+ * them first), and once asks anyone who trained and then stopped what could have been better. Until that first workout,
  * people who chose training days get a short reminder on those mornings, and a week after
  * sign-up one personal check-in from the founder. Nobody gets two of these in one run. Reminder emails carry an
  * unsubscribe link and header, and skip anyone who has turned them off. Called by a scheduled job with
@@ -51,6 +53,13 @@ export async function POST(request: Request) {
   let sent = 0;
   let failed = 0;
   let skipped = 0;
+
+  // Workouts left open: finished (sets ticked, untouched for 6 hours) or cleared (nothing ticked
+  // after a day), before the emails below are picked so a saved first workout is emailed today
+  // (migration 44; before it this is skipped).
+  const { data: autoFinish } = await db.rpc("auto_finish_stale_sessions", { p_secret: secret });
+  const autoFinished = (autoFinish as { finished?: number } | null)?.finished ?? 0;
+  const autoDiscarded = (autoFinish as { discarded?: number } | null)?.discarded ?? 0;
 
   // Trials about to end without a workout get 7 more days, before the reminders below are picked
   // (migration 35; before it this is skipped). The extension stands even if the note fails to send.
@@ -158,7 +167,7 @@ export async function POST(request: Request) {
   let firstSessions = 0;
   const { data: firstRows, error: firstError } = await db.rpc("first_session_emails_due", { p_secret: secret });
   if (!firstError) {
-    for (const row of (firstRows ?? []) as { user_id: string; email: string; display_name: string | null; weight_unit: string; trial_ends_at: string | null; workout_name: string; working_sets: number; exercises: FirstSessionExercise[] | null }[]) {
+    for (const row of (firstRows ?? []) as { user_id: string; email: string; display_name: string | null; weight_unit: string; trial_ends_at: string | null; workout_name: string; working_sets: number; exercises: FirstSessionExercise[] | null; auto_saved?: boolean }[]) {
       if (optedOut.has(row.user_id)) {
         await db.rpc("mark_first_session_emailed", { p_secret: secret, p_user: row.user_id });
         skipped++;
@@ -174,6 +183,7 @@ export async function POST(request: Request) {
         unit: isWeightUnit(row.weight_unit) ? row.weight_unit : "kg",
         trialEndsAt: row.trial_ends_at,
         siteUrl: SITE_URL,
+        autoSaved: row.auto_saved === true,
       });
       if (await sendEmail(row.email, msg, links(row.user_id), { fromName: `${FOUNDER_NAME} from Setmodo` })) {
         await db.rpc("mark_first_session_emailed", { p_secret: secret, p_user: row.user_id });
@@ -203,6 +213,29 @@ export async function POST(request: Request) {
     }
   }
 
+  // Trained, then stopped (last workout 10–45 days ago): once, from the founder, "anything I could
+  // have done better?" (migration 44; before it this is skipped). Anyone already emailed in this run waits until tomorrow.
+  let lapsed = 0;
+  const { data: lapsedRows, error: lapsedError } = await db.rpc("lapsed_emails_due", { p_secret: secret });
+  if (!lapsedError) {
+    for (const row of (lapsedRows ?? []) as { user_id: string; email: string; display_name: string | null; workouts: number; last_workout_at: string; has_access: boolean }[]) {
+      if (optedOut.has(row.user_id)) {
+        await db.rpc("mark_lapsed_emailed", { p_secret: secret, p_user: row.user_id });
+        skipped++;
+        continue;
+      }
+      if (emailed.has(row.user_id)) continue;
+      const msg = lapsedEmail({ displayName: row.display_name, workouts: row.workouts, lastWorkoutAt: row.last_workout_at, hasAccess: row.has_access, siteUrl: SITE_URL });
+      if (await sendEmail(row.email, msg, links(row.user_id), { fromName: `${FOUNDER_NAME} from Setmodo` })) {
+        await db.rpc("mark_lapsed_emailed", { p_secret: secret, p_user: row.user_id });
+        emailed.add(row.user_id);
+        lapsed++;
+      } else {
+        failed++;
+      }
+    }
+  }
+
   // On one of their training days, until their first workout: "your workout is ready" (migration 26).
   let trainingDays = 0;
   const { data: today, error: todayError } = await db.rpc("training_day_reminders_due", { p_secret: secret });
@@ -219,5 +252,5 @@ export async function POST(request: Request) {
       }
     }
   }
-  return NextResponse.json({ extended, sent, rewards, exits, nudges, firstSessions, checkins, trainingDays, skipped, failed });
+  return NextResponse.json({ autoFinished, autoDiscarded, extended, sent, rewards, exits, nudges, firstSessions, checkins, lapsed, trainingDays, skipped, failed });
 }

@@ -145,6 +145,33 @@ describe("first session email", () => {
     expect(bare.text).toContain("1 working set.");
     expect(bare.text).not.toContain("trial");
     expect(bare.html).not.toContain("Next time, beat these");
+    expect(bare.text).not.toContain("saved it for you");
+
+    const saved = firstSessionEmail({ displayName: null, workoutName: "Push", workingSets: 3, exercises: [], unit: "kg", trialEndsAt: null, siteUrl: "https://www.setmodo.com", autoSaved: true }, now);
+    expect(saved.text).toContain("so I saved it for you");
+    expect(saved.html).toContain("so I saved it for you");
+  });
+});
+
+describe("lapsed email", () => {
+  it("is a plain note from the founder that fits how much they trained and whether they can still log", async () => {
+    const { lapsedEmail } = await import("@/lib/emails/lapsed");
+    const now = new Date("2026-12-12T09:00:00Z");
+    const m = lapsedEmail({ displayName: "Sam <b>Smith</b>", workouts: 6, lastWorkoutAt: "2026-11-29T18:00:00Z", hasAccess: true, siteUrl: "https://www.setmodo.com" }, now);
+    expect(m.subject).toBe("Anything I could have done better?");
+    expect(m.html).toContain("Hi Sam,");
+    expect(m.html).not.toContain("<b>Smith");
+    expect(m.text).toContain("You logged 6 workouts with it");
+    expect(m.text).toContain("about 13 days since the last one");
+    expect(m.text).toContain("your next workout picks up where you left off");
+    expect(m.text).toContain("- Life got busy");
+    expect(m.text).toContain("Founder, Setmodo");
+
+    const one = lapsedEmail({ displayName: null, workouts: 1, lastWorkoutAt: "2026-11-14T09:00:00Z", hasAccess: false, siteUrl: "https://www.setmodo.com" }, now);
+    expect(one.text.startsWith("Hi,")).toBe(true);
+    expect(one.text).toContain("You logged a workout with it");
+    expect(one.text).toContain("about 4 weeks since");
+    expect(one.text).not.toContain("your next workout");
   });
 });
 
