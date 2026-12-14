@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SessionView, type SessionInsights } from "@/components/SessionView";
 import { SurveyCard } from "@/components/SurveyCard";
-import { meaningfulDurationMinutes } from "@/lib/format";
+import { workoutMinutes } from "@/lib/health";
 import type { HistorySession } from "@/lib/progress";
 import { compareWithPrevious, recordsFor } from "@/lib/records";
 import { requireUser, viewerTimeZone, viewerUnit } from "@/lib/supabase/server";
@@ -98,6 +98,6 @@ async function insightsFor(supabase: Awaited<ReturnType<typeof requireUser>>["su
     byExercise,
     nextTargets: next,
     firstWorkout: !others.error && (others.count ?? 0) === 0,
-    durationMinutes: doc.completed_at ? meaningfulDurationMinutes(doc.started_at, doc.completed_at, doc.is_backdated) : null,
+    durationMinutes: workoutMinutes(doc),
   };
 }
