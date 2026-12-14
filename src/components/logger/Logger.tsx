@@ -265,7 +265,7 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
       // In the iOS app, when turned on in Profile: save it to Apple Health as strength training.
       const healthWindow = healthWorkoutWindow(recordRef.current.doc);
       if (healthWindow) {
-        const kcal = caloriesEnabled() ? estimateActiveKcal(healthWindow, Number(bodyKgRaw()) || null) : 0;
+        const kcal = caloriesEnabled() ? estimateActiveKcal(recordRef.current.doc, healthWindow, Number(bodyKgRaw()) || null) : 0;
         void saveWorkoutToHealth(doc.id, healthWindow, doc.template_name, kcal);
       }
       removeRecord(window.localStorage, userId, doc.id);

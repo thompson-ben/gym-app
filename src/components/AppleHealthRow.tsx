@@ -116,7 +116,7 @@ export function AppleHealthRow({ unit = "kg" }: { unit?: WeightUnit }) {
           <div className="flex items-center justify-between gap-4 py-2">
             <div>
               <p id="health-calories" className="font-medium">Include estimated calories</p>
-              <p className="text-sm text-muted">Worked out from your session time and body weight. Turn off if you wear an Apple Watch that already tracks your workouts.</p>
+              <p className="text-sm text-muted">Worked out from the sets you tick (their reps and weight, and the time each takes) and your body weight. Breaks and a late Finish don’t count. Turn off if you wear an Apple Watch that already tracks your workouts.</p>
             </div>
             <Switch on={calories} onClick={() => void toggleCalories()} labelledBy="health-calories" />
           </div>
