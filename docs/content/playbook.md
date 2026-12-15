@@ -233,6 +233,7 @@ Add a row for each talking-to-camera or trial reel, and fill in the numbers afte
 - [ ] Start the **5:30am club · Day N** series (2–3 a week)
 - [ ] Film **C. Rate my split** and **D. What members have asked for** on a rest day (check the real member count first)
 - [ ] Turn the talking-to-camera reel with the best watch time into a Meta ad
+- [ ] Product idea, parked (15 Dec): camera pose tracking ("stick man" overlay) to count reps and check range of motion. On-device, about 1–2 weeks for a test of 3–4 side-on lifts. Parked until members log regularly; maybe later as an optional one-set "form check"
 
 ## 9. For the daily content task
 
