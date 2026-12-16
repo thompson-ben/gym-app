@@ -36,7 +36,8 @@ export function DemoSplitCard() {
       return setError(friendlyError(error, "Could not create the split. Please try again."));
     }
     clearDemoCookie();
-    router.refresh();
+    // Straight to Train with the new split's Start at the top (the button stays busy until then).
+    router.replace("/train?split=ready");
   }
 
   return (
@@ -67,8 +68,7 @@ export function StarterSplits({ label = "Start from a template" }: { label?: str
       setBusy(false);
       return setError(friendlyError(error, "Could not create the split. Please try again."));
     }
-    setOpen(false);
-    router.refresh();
+    router.replace("/train?split=ready");
   }
 
   return (

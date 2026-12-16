@@ -24,6 +24,8 @@ type Props = {
   state: "done" | "current" | "upcoming";
   /** Display and input unit; the set itself is always stored in kg. */
   unit: WeightUnit;
+  /** After a failed tick: the boxes still needed, outlined until they are filled. */
+  missing?: "weight" | "reps" | "both" | null;
 };
 
 export const GRID_WITH_WEIGHT =
@@ -49,7 +51,7 @@ function useNumberField(value: number | null, parse: (s: string) => number | nul
 }
 
 export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
-  { set, label, ordinal, previous, mode, exerciseName, onChange, onToggleDone, onOpenMenu, state, unit },
+  { set, label, ordinal, previous, mode, exerciseName, onChange, onToggleDone, onOpenMenu, state, unit, missing = null },
   ref,
 ) {
   const weightRef = useRef<HTMLInputElement>(null);
@@ -74,6 +76,8 @@ export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
 
   const showWeight = !isUnloaded(mode);
   const setName = `${exerciseName}, ${ordinal}`;
+  const needWeight = (missing === "weight" || missing === "both") && set.weight_kg === null;
+  const needReps = (missing === "reps" || missing === "both") && (set.reps === null || set.reps < 1);
 
   return (
     <div
@@ -128,7 +132,7 @@ export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
               repsRef.current?.focus();
             }
           }}
-          className={cx(numberInput, "scroll-my-28", weight.invalid ? "border-danger" : "border-line")}
+          className={cx(numberInput, "scroll-my-28", weight.invalid ? "border-danger" : needWeight ? "border-warn" : "border-line")}
         />
       ) : null}
       <input
@@ -157,7 +161,7 @@ export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
             e.currentTarget.blur();
           }
         }}
-        className={cx(numberInput, "scroll-my-28", reps.invalid ? "border-danger" : "border-line")}
+        className={cx(numberInput, "scroll-my-28", reps.invalid ? "border-danger" : needReps ? "border-warn" : "border-line")}
       />
       <button
         type="button"

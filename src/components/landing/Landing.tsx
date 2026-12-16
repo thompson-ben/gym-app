@@ -262,6 +262,12 @@ export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolea
                 {ios ? (
                   <>
                     <AppStoreBadge track="hero_app_store" large />
+                    {/* Not everyone will install an app from an ad: two ways in without the App Store. */}
+                    <p className="text-sm text-fg/80">
+                      or <TrackedLink track="hero_try" href="/try" className="underline underline-offset-4">try a workout, no sign-up</TrackedLink>
+                      {" · "}
+                      <TrackedLink track="hero_start_web" href={SIGN_UP} className="underline underline-offset-4">start on the web</TrackedLink>
+                    </p>
                   </>
                 ) : (
                   <>

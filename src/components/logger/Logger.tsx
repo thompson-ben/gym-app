@@ -32,7 +32,7 @@ import type { Exercise, PreviousPerformance, SessionSet } from "@/lib/types";
 import { ExercisePicker } from "../ExercisePicker";
 import { PageTip } from "../PageTip";
 import { WorkoutDateSheet } from "../WorkoutDateSheet";
-import { IconAlert, IconChevronLeft, IconMore, IconPlus, IconTimer } from "../icons";
+import { IconAlert, IconChevronLeft, IconMore, IconPlus, IconTimer, IconX } from "../icons";
 import { cx } from "../styles";
 import { Button, ErrorNote, IconButton, Sheet, Toggle } from "../ui";
 import { Wordmark } from "../Wordmark";
@@ -52,6 +52,8 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
   const { record, recordRef, status, online, storageFailed, edit, patch, engine } = useSessionRecord(userId, initial);
   const doc = record.doc;
   const summary = useMemo(() => summarize(doc), [doc]);
+  const allDone = summary.plannedSets > 0 && summary.completedSets >= summary.plannedSets;
+  const hasPrevious = doc.exercises.some((e) => record.previous[e.exercise_id]);
   // An empty workout (e.g. a quick workout) opens straight into choosing exercises.
   const [picker, setPicker] = useState<Picker>(() =>
     initial.doc.exercises.length === 0 && initial.doc.status === "in_progress" ? { mode: "add" } : null,
@@ -337,11 +339,11 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
         </div>
       </div>
 
-      <header className="pt-6 pb-6">
+      <header className="pt-3 pb-4">
         <p className="text-xs font-medium tracking-[0.18em] text-muted uppercase">
           {doc.split_name ? `${doc.split_name} · ` : ""}Workout
         </p>
-        <h1 className="mt-3 text-[36px] leading-[1.1] font-semibold tracking-[-0.03em]">{doc.template_name}</h1>
+        <h1 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.03em]">{doc.template_name}</h1>
         <div className="mt-4 flex items-baseline justify-between gap-3 text-[15px] text-muted">
           <p>
             {doc.is_backdated
@@ -397,33 +399,35 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
           </div>
         ) : null}
         {notice ? <Banner tone="muted" onDismiss={() => setNotice(null)}>{notice}</Banner> : null}
+        {/* One short line each, so the first exercise is on screen when the workout opens. */}
         {!closed && doc.status === "in_progress" && !doc.is_backdated && doc.exercises.length > 0 && summary.completedSets === 0 && !notAtGymDismissed ? (
-          <aside aria-label="Not at the gym yet?" className="rounded-3xl border border-line bg-surface p-4">
-            <p className="font-medium">Not at the gym yet?</p>
-            <p className="mt-1 text-sm text-muted">
-              No problem. Save it for later and {doc.template_name} will be waiting on Train, ready to start when you get there. At the gym? Tick ✓ after each set.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                busy={busy}
-                onClick={() => {
-                  trackDetail("cta_click", "save_for_gym", "/workout");
-                  void discard(true);
-                }}
-              >
-                Save it for the gym
-              </Button>
-              <Button size="sm" variant="quiet" onClick={() => setNotAtGymDismissed(true)}>I’m at the gym</Button>
-            </div>
+          <aside aria-label="Not at the gym yet?" className="flex items-center gap-1 rounded-2xl border border-line py-0.5 pr-1 pl-4 text-sm">
+            <p className="min-w-0 flex-1 text-muted">Not at the gym yet?</p>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="shrink-0 text-accent-text"
+              busy={busy}
+              onClick={() => {
+                trackDetail("cta_click", "save_for_gym", "/workout");
+                void discard(true);
+              }}
+            >
+              Save it for later
+            </Button>
+            <IconButton label="I’m at the gym" onClick={() => setNotAtGymDismissed(true)} className="shrink-0">
+              <IconX size={18} />
+            </IconButton>
           </aside>
         ) : null}
 
-        <PageTip id="workout" title="Logging a set">
-          <p>Previous shows what you did last time. Weights are filled in; type your reps and tick ✓ to record the set. Nothing counts until it’s ticked.</p>
-          <p>Use ⋯ on an exercise for warm-ups, swaps, notes and next-session targets. Tap a set number to remove that set or mark it as a warm-up. Everything saves as you go, even offline.</p>
-        </PageTip>
+        {doc.exercises.length > 0 ? (
+          <PageTip id="workout" title="Logging a set" compact>
+            {hasPrevious
+              ? "Last time’s weights are filled in. Add your reps, then tick ✓."
+              : "Enter the weight and reps, then tick ✓ after each set."}
+          </PageTip>
+        ) : null}
         {groups.map((g) =>
           g.kind === "single" ? (
             renderCard(g.index)
@@ -456,17 +460,29 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
               onRestart={() => startRest(record.rest?.duration ?? lastRest)}
             />
           ) : null}
-          {!record.rest ? (
-            <div className="flex items-center justify-between gap-3 pb-1">
-              <span className="text-[15px] text-muted">Rest timer</span>
-              <Button variant="secondary" size="md" className="bg-surface" onClick={() => startRest(lastRest)} aria-label={`Start rest timer, ${lastRest} seconds`} disabled={closed}>
-                <IconTimer size={18} /> Start {formatDuration(lastRest)}
-              </Button>
-            </div>
+          {allDone ? (
+            <p role="status" className="text-center text-[15px]">
+              <span className="font-semibold">All {summary.plannedSets} sets done.</span> <span className="text-muted">Finish to save your workout.</span>
+            </p>
           ) : null}
-          <Button variant="primary" size="lg" className="w-full text-[17px]" onClick={() => { setActionError(null); setFinishOpen(true); }} disabled={closed}>
-            Finish workout
-          </Button>
+          {/* One row: Finish, quiet until there is something to save (so it isn't the first thing a
+              new user taps), with the rest timer beside it while no rest is running. */}
+          <div className="flex gap-2">
+            <Button
+              variant={summary.completedSets > 0 ? "primary" : "secondary"}
+              size="lg"
+              className={cx("min-w-0 flex-1 text-[17px]", summary.completedSets === 0 && "bg-surface")}
+              onClick={() => { setActionError(null); setFinishOpen(true); }}
+              disabled={closed}
+            >
+              Finish workout
+            </Button>
+            {!record.rest ? (
+              <Button variant="secondary" size="lg" className="shrink-0 bg-surface px-4" onClick={() => startRest(lastRest)} aria-label={`Start rest timer, ${lastRest} seconds`} disabled={closed}>
+                <IconTimer size={18} /> {formatDuration(lastRest)}
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
 

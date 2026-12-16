@@ -33,9 +33,12 @@ type TemplateRow = {
 
 type WorkoutSummary = { id: string; name: string; position: number; exerciseCount: number; workingSets: number; lastPerformed: string | null };
 
-export default async function TrainPage({ searchParams }: { searchParams: Promise<{ ready?: string }> }) {
+export default async function TrainPage({ searchParams }: { searchParams: Promise<{ ready?: string; split?: string }> }) {
   // Set when a workout was put aside from the logger (“Save it for the gym”).
-  const ready = (await searchParams).ready?.slice(0, 60);
+  const params = await searchParams;
+  const ready = params.ready?.slice(0, 60);
+  // Set by "Use this split" on a starter: say it worked, and point at Start.
+  const splitReady = params.split === "ready";
   const { supabase, userId, metadata } = await requireUser();
   const tz = await viewerTimeZone();
 
@@ -129,6 +132,12 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   const native = await isNativeRequest();
   // Which days do you train? Asked once, before a first workout, whatever stage they're at.
   const daysCard = askDays && !open && !recent.data.length ? <TrainingDaysCard userId={userId} native={native} className="mt-4" /> : null;
+  // Before a first finished workout the screen is about one thing: Start. Below it sits at most
+  // one other card (a question, else training days, else logging a past session); the invite,
+  // the app banner and the screen tip wait until after that first workout.
+  const firstTime = !recent.data.length;
+  const surveyCard = survey && !open ? <SurveyCard question={survey} className={firstTime ? "mt-4" : "mt-3"} /> : null;
+  const firstTimeExtra = firstTime && !open ? surveyCard ?? daysCard : null;
 
   return (
     <div className="pt-safe">
@@ -141,9 +150,14 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
           <span className="font-medium">{ready}</span> is saved for the gym. Open Setmodo when you get there and tap Start.
         </p>
       ) : null}
-      <MembershipBanner state={membershipNow} invite={invite} source={(membership.data as MembershipRow)?.billing_source ?? null} native={native} />
-      {survey && !open ? <SurveyCard question={survey} className="mt-3" /> : null}
-      {!open ? <InstallCard /> : null}
+      {splitReady && split && !open ? (
+        <p role="status" className="mt-2 mb-1 rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+          <span className="font-medium">Your split is ready.</span> Tap Start when you’re at the gym.
+        </p>
+      ) : null}
+      <MembershipBanner state={membershipNow} invite={invite && !firstTime} source={(membership.data as MembershipRow)?.billing_source ?? null} native={native} />
+      {!firstTime ? surveyCard : null}
+      {!open && !firstTime ? <InstallCard /> : null}
 
       {open ? (
         <Link
@@ -167,26 +181,6 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
 
       {split && period ? (
         <>
-          <Link
-            href={`/splits/${split.id}`}
-            className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-surface-2/60"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium tracking-[0.14em] text-muted uppercase">Active split</span>
-              <span className="mt-0.5 block line-clamp-2 font-semibold">{split.name}</span>
-              <span className="mt-0.5 block text-sm text-muted">
-                Since {formatShortDate(period.started_at, tz)} · {formatElapsed(period.started_at)}
-                {" · "}
-                <span className="tabular">{periodCount}</span> {periodCount === 1 ? "workout" : "workouts"} completed
-              </span>
-            </span>
-            <IconChevronRight className="shrink-0 text-faint" />
-          </Link>
-
-          <PageTip id="train" title="Your training home" className="mt-4">
-            <p>Suggested next is the workout in your active split that you did longest ago.</p>
-            <p>Tap any workout to preview it. Did one earlier? Use Log past workout, top right.</p>
-          </PageTip>
 
           {!open && suggested && next && next.kind !== "choose" ? (
             <section aria-labelledby="up-next" className="mt-4 rounded-3xl border border-line bg-surface p-5">
@@ -211,15 +205,30 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
             </section>
           ) : null}
 
-          {daysCard}
+          {firstTime ? (
+            firstTimeExtra ?? (!open && startable.length ? <LogLastSessionCard workouts={startable} className="mt-4" /> : null)
+          ) : (
+            <PageTip id="train" title="Your training home" className="mt-4">
+              <p>Suggested next is the workout in your active split that you did longest ago.</p>
+              <p>Tap any workout to preview it. Did one earlier? Use Log past workout, top right.</p>
+            </PageTip>
+          )}
 
-          {/* Before a first workout: log the last session from memory, or have Ben set the split up. */}
-          {!open && !recent.data.length && startable.length ? (
-            <>
-              <LogLastSessionCard workouts={startable} className="mt-4" />
-              <SetupHelp className="mt-3" />
-            </>
-          ) : null}
+          <Link
+            href={`/splits/${split.id}`}
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-surface-2/60"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium tracking-[0.14em] text-muted uppercase">Active split</span>
+              <span className="mt-0.5 block line-clamp-2 font-semibold">{split.name}</span>
+              <span className="mt-0.5 block text-sm text-muted">
+                Since {formatShortDate(period.started_at, tz)} · {formatElapsed(period.started_at)}
+                {" · "}
+                <span className="tabular">{periodCount}</span> {periodCount === 1 ? "workout" : "workouts"} completed
+              </span>
+            </span>
+            <IconChevronRight className="shrink-0 text-faint" />
+          </Link>
 
           {(open ? workouts : others).length ? (
             <section className="mt-6" aria-labelledby="workouts-title">
@@ -267,7 +276,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
               <Link href="/splits" className={buttonClass("primary", "lg")}>Choose a split</Link>
               <Link href="/splits?new=1" className={buttonClass("secondary", "lg")}>Create a split</Link>
             </div>
-            {daysCard}
+            {firstTimeExtra}
             <div className="mt-6">
               <QuickWorkoutButton disabled={Boolean(open)} />
             </div>
@@ -297,7 +306,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
               <StarterSplits label={fromDemo ? "Choose a different split" : undefined} />
               <Link href="/splits?new=1" className={buttonClass("ghost", "lg")}>Build my own split</Link>
             </div>
-            {daysCard}
+            {firstTimeExtra}
             <SetupHelp className="mt-4" />
             <p className="mt-4 text-sm text-faint">Got a split link from a friend? Open it and tap Copy to use their split.</p>
             <div className="mt-6">
