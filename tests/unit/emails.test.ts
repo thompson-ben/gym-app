@@ -103,6 +103,18 @@ describe("first workout email", () => {
     expect(blank.subject).toBe("Ready to train? Pick a split in 2 minutes");
     expect(blank.text).not.toContain("trial");
   });
+
+  it("names the time on the morning of a planned workout, in UK time", async () => {
+    const { firstWorkoutEmail, plannedToday } = await import("@/lib/emails/first-workout");
+    const now = new Date("2026-10-15T08:00:00Z"); // 9am in London (summer time)
+    const base = { displayName: null, splitName: "Full Body", workoutName: "Full Body A", trialEndsAt: null, siteUrl: "https://setmodo.com" };
+    const today = firstWorkoutEmail({ ...base, nextWorkoutAt: "2026-10-15T16:30:00Z" }, now);
+    expect(today.subject).toBe("Today at 5:30pm: Full Body A");
+    expect(today.text).toContain("You said you'd train today at 5:30pm");
+    expect(plannedToday("2026-10-16T16:30:00Z", now)).toBeNull();
+    expect(plannedToday(null, now)).toBeNull();
+    expect(firstWorkoutEmail({ ...base, nextWorkoutAt: "2026-10-16T16:30:00Z" }, now).subject).toBe("Your Full Body A workout is ready");
+  });
 });
 
 describe("first session email", () => {

@@ -142,17 +142,18 @@ export async function POST(request: Request) {
     }
   }
 
-  // Signed up 18–72 hours ago and not trained yet: one "first workout" email (migration 22; before it this is skipped).
+  // Signed up 18–72 hours ago and not trained yet, or on the morning of the day they planned (migration 46):
+  // one "first workout" email (migration 22; before it this is skipped).
   let nudges = 0;
   const { data: idle, error: idleError } = await db.rpc("first_workout_nudges_due", { p_secret: secret });
   if (!idleError) {
-    for (const row of (idle ?? []) as { user_id: string; email: string; display_name: string | null; trial_ends_at: string | null; split_name: string | null; workout_name: string | null }[]) {
+    for (const row of (idle ?? []) as { user_id: string; email: string; display_name: string | null; trial_ends_at: string | null; split_name: string | null; workout_name: string | null; next_workout_at?: string | null }[]) {
       if (optedOut.has(row.user_id)) {
         await db.rpc("mark_first_workout_nudged", { p_secret: secret, p_user: row.user_id });
         skipped++;
         continue;
       }
-      const msg = firstWorkoutEmail({ displayName: row.display_name, splitName: row.split_name, workoutName: row.workout_name, trialEndsAt: row.trial_ends_at, siteUrl: SITE_URL });
+      const msg = firstWorkoutEmail({ displayName: row.display_name, splitName: row.split_name, workoutName: row.workout_name, trialEndsAt: row.trial_ends_at, siteUrl: SITE_URL, nextWorkoutAt: row.next_workout_at });
       if (await sendEmail(row.email, msg, links(row.user_id))) {
         await db.rpc("mark_first_workout_nudged", { p_secret: secret, p_user: row.user_id });
         emailed.add(row.user_id);
