@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconCheck } from "@/components/icons";
 import { Button, ErrorNote, Field, Input } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DEMO_COOKIE } from "@/lib/demo";
 import { IN_APP_NAME, PROVIDER_LABEL, isExistingAccountSignup, signupErrorMessage, signupErrorReason, type InApp, type OAuthProvider, type SignupErrorReason } from "@/lib/auth-providers";
+import { CONFIRM_MIN_GAP_MS, confirmAttemptResult, confirmRetryDelay, type ConfirmAttempt } from "@/lib/confirm-wait";
 import { isNativeApp } from "@/lib/native";
 import { nativeAppleSignIn } from "@/lib/native-apple";
 import { pixelEvent, pixelStep } from "@/lib/pixel";
@@ -54,6 +55,76 @@ export function AuthForm({
   const [checkEmail, setCheckEmail] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [resend, setResend] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  // After "Check your email": the "I've confirmed" tap, and what it found.
+  const [confirmCheck, setConfirmCheck] = useState<"idle" | "checking" | "not_yet" | "stopped">("idle");
+  const tryConfirmedSignIn = useRef<((force: boolean) => Promise<ConfirmAttempt | null>) | null>(null);
+
+  // While "Check your email" shows, keep trying to sign in with what was just typed. The email
+  // link may open in another browser (always, from the iPhone app), which signs in there, not
+  // here; this gets this screen in as soon as the address is confirmed. Tries on a slow timer,
+  // and straight away when someone comes back to the app or tab.
+  useEffect(() => {
+    if (!checkEmail || !email || !password) return;
+    let done = false;
+    let inFlight = false;
+    let last = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const started = Date.now();
+
+    const attempt = async (force: boolean): Promise<ConfirmAttempt | null> => {
+      if (done || inFlight || (!force && Date.now() - last < CONFIRM_MIN_GAP_MS)) return null;
+      inFlight = true;
+      last = Date.now();
+      let result: ConfirmAttempt;
+      try {
+        const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
+        result = confirmAttemptResult(error);
+      } catch {
+        result = "waiting";
+      }
+      inFlight = false;
+      if (done) return null;
+      if (result === "signed_in") {
+        done = true;
+        router.replace(next);
+        router.refresh();
+      } else if (result === "stop") {
+        done = true;
+        setConfirmCheck("stopped");
+      }
+      return result;
+    };
+    tryConfirmedSignIn.current = attempt;
+
+    const schedule = () => {
+      const delay = confirmRetryDelay(Date.now() - started);
+      if (delay === null) return;
+      timer = setTimeout(async () => {
+        await attempt(false);
+        if (!done) schedule();
+      }, delay);
+    };
+    const onReturn = () => {
+      if (document.visibilityState === "visible") void attempt(false);
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    schedule();
+    return () => {
+      done = true;
+      tryConfirmedSignIn.current = null;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [checkEmail, email, password, next, router]);
+
+  async function checkConfirmedNow() {
+    setConfirmCheck("checking");
+    const result = await tryConfirmedSignIn.current?.(true);
+    if (result === "waiting") setConfirmCheck("not_yet");
+    else if (result !== "stop") setConfirmCheck("idle");
+  }
 
   async function resendConfirmation() {
     if (!email || resend === "sending") return;
@@ -201,6 +272,24 @@ export function AuthForm({
           <span className="font-medium">Not in your inbox?</span>{" "}
           <span className="text-muted">Check your Junk or Spam folder for “Confirm your Setmodo account”, and mark it “Not junk” so your workout reminders arrive too.</span>
         </p>
+        {confirmCheck === "stopped" ? null : (
+          <div className="space-y-3 rounded-2xl bg-surface-2 px-4 py-3">
+            <p className="text-sm">
+              <span className="font-medium">Tapped the link?</span>{" "}
+              <span className="text-muted">
+                {isNativeApp()
+                  ? "It may open in Safari. Just come back to this app: you’ll be signed in here automatically."
+                  : "Come back to this page: you’ll be signed in here automatically."}
+              </span>
+            </p>
+            <Button variant="primary" className="w-full" busy={confirmCheck === "checking"} onClick={checkConfirmedNow}>
+              I’ve confirmed, continue
+            </Button>
+            {confirmCheck === "not_yet" ? (
+              <p role="status" className="text-sm text-muted">Not confirmed yet. Tap “Confirm my account” in the email first, then come back here.</p>
+            ) : null}
+          </div>
+        )}
         <ResendLine state={resend} onResend={resendConfirmation} />
         <Button variant="secondary" onClick={() => { setCheckEmail(false); setMode("sign-in"); }}>
           Back to sign in
