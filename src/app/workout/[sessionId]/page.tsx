@@ -50,7 +50,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ sessio
         userId={userId}
         server={session}
         previous={previous}
-        settings={{ defaultRestSeconds: profile?.default_rest_seconds ?? 120, autoStartRest: profile?.auto_start_rest ?? false, weightUnit: unit }}
+        settings={{ defaultRestSeconds: profile?.default_rest_seconds ?? 120, autoStartRest: profile?.auto_start_rest ?? true, weightUnit: unit }}
         timeZone={await viewerTimeZone()}
         targets={targets}
       />

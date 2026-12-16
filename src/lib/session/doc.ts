@@ -86,11 +86,14 @@ export function applyTargetWeight(doc: SessionDoc, exId: string, weightKg: numbe
   }));
 }
 
-export type CompleteError = "reps_required" | "weight_required" | "invalid";
+export type CompleteError = "reps_required" | "weight_required" | "weight_and_reps_required" | "invalid";
 
 /** Checks whether a set can be confirmed, and the weight that would be recorded. */
 export function validateCompletion(ex: SessionExercise, set: SessionSet): { weight: number | null } | { error: CompleteError } {
-  if (!isValidNumber(set.reps) || set.reps < 1) return { error: "reps_required" };
+  const noReps = !isValidNumber(set.reps) || set.reps < 1;
+  // Both missing on a loaded exercise: say so at once, not one box after the other.
+  if (noReps && !isUnloaded(ex.tracking_mode) && !isAddedWeight(ex.tracking_mode) && set.weight_kg === null) return { error: "weight_and_reps_required" };
+  if (noReps) return { error: "reps_required" };
   if (isUnloaded(ex.tracking_mode)) return { weight: null };
   if (isAddedWeight(ex.tracking_mode)) {
     const weight = set.weight_kg ?? 0;

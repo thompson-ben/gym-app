@@ -64,6 +64,15 @@ describe("planned sets (scenario F)", () => {
     expect(summarize(undone).completedSets).toBe(0);
   });
 
+  it("asks for weight and reps together when both are empty", () => {
+    let doc = started();
+    const [incline] = doc.exercises;
+    doc = updateSet(doc, incline.id, incline.sets[0].id, { weight_kg: null, reps: null });
+    expect(completeSet(doc, incline.id, incline.sets[0].id, now)).toEqual({ error: "weight_and_reps_required" });
+    doc = updateSet(doc, incline.id, incline.sets[0].id, { weight_kg: 40 });
+    expect(completeSet(doc, incline.id, incline.sets[0].id, now)).toEqual({ error: "reps_required" });
+  });
+
   it("requires a weight for loaded exercises and treats empty added weight as bodyweight", () => {
     let doc = started();
     const [incline, dip] = doc.exercises;

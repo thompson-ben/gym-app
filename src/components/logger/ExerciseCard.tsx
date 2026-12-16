@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { validateCompletion, type CompleteError } from "@/lib/session/doc";
 import { matchPrevious } from "@/lib/session/previous";
 import { formatDate, formatSet, formatShortDate, formatTargetLong, repColumn, repUnit, weightLabel } from "@/lib/format";
@@ -9,6 +9,7 @@ import { formatWeight, type WeightUnit } from "@/lib/units";
 import { formatTargetSets, targetMet, topOfRangeLastTime, topOfRangeNow } from "@/lib/progression";
 import type { TargetInfo } from "@/lib/targets";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { startingHint } from "@/lib/first-time";
 import { isAddedWeight, isTimed, isUnloaded, type PreviousPerformance, type SessionExercise, type SessionSet, type SetType } from "@/lib/types";
 import { IconArrowUpRight, IconChevronDown, IconHistory, IconMinus, IconMore, IconPlus, IconSwap } from "../icons";
 import { cx } from "../styles";
@@ -18,9 +19,12 @@ import { GRID_REPS_ONLY, GRID_WITH_WEIGHT, SetRow, type SetRowHandle } from "./S
 
 type HistoryEntry = { session_id: string; completed_at: string; template_name: string; split_name: string | null; sets: PreviousPerformance["sets"] };
 
+type Missing = "weight" | "reps" | "both" | null;
+
 const COMPLETE_HINT: Record<CompleteError, string> = {
   reps_required: "Enter reps to confirm this set.",
   weight_required: "Enter a weight to confirm this set.",
+  weight_and_reps_required: "Enter a weight and reps to confirm this set.",
   invalid: "Check the values for this set.",
 };
 
@@ -70,7 +74,7 @@ export function ExerciseCard({
   onOpenSetMenu: (set: SessionSet, ordinal: string) => void;
   onUnskip: () => void;
 }) {
-  const [hint, setHint] = useState<string | null>(null);
+  const [hint, setHint] = useState<{ setId: string; text: string; missing: Missing } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -128,9 +132,14 @@ export function ExerciseCard({
     }
     const result = validateCompletion(entry, set);
     if ("error" in result) {
-      setHint(result.error === "reps_required" && timed ? "Enter the seconds you held to confirm this set." : COMPLETE_HINT[result.error]);
+      const text =
+        timed && result.error === "reps_required" ? "Enter the seconds you held to confirm this set."
+        : timed && result.error === "weight_and_reps_required" ? "Enter a weight and the seconds you held to confirm this set."
+        : COMPLETE_HINT[result.error];
+      const missing: Missing = result.error === "weight_and_reps_required" ? "both" : result.error === "weight_required" ? "weight" : result.error === "reps_required" ? "reps" : null;
+      setHint({ setId: set.id, text, missing });
       const row = rows.current.get(set.id);
-      if (result.error === "weight_required") row?.focusWeight();
+      if (result.error === "weight_required" || result.error === "weight_and_reps_required") row?.focusWeight();
       else row?.focusReps();
       return;
     }
@@ -186,7 +195,9 @@ export function ExerciseCard({
               <IconArrowUpRight size={15} />
             </Link>
           ) : (
-            <p className="mt-3 text-[15px] text-faint">First time logging this exercise. No previous sets yet.</p>
+            <p className="mt-3 text-[15px] text-faint">
+              {startingHint(mode, entry.rep_max)}
+            </p>
           )}
         </div>
         {!demo ? (
@@ -258,8 +269,8 @@ export function ExerciseCard({
             const n = isWarmup ? ++warmupIndex : ++workingIndex;
             const ordinal = isWarmup ? `warm-up set ${n}` : `set ${n}`;
             return (
+              <Fragment key={set.id}>
               <SetRow
-                key={set.id}
                 ref={(handle) => {
                   if (handle) rows.current.set(set.id, handle);
                   else rows.current.delete(set.id);
@@ -275,11 +286,14 @@ export function ExerciseCard({
                 onOpenMenu={() => onOpenSetMenu(set, ordinal)}
                 state={set.completed_at ? "done" : set.id === currentId ? "current" : "upcoming"}
                 unit={unit}
+                missing={hint?.setId === set.id ? hint.missing : null}
               />
+              {/* Right under the set it is about, not below the whole exercise. */}
+              {hint?.setId === set.id ? <p role="alert" className="px-1 text-sm text-warn">{hint.text}</p> : null}
+              </Fragment>
             );
           })}
         </div>
-        {hint ? <p role="alert" className="mt-2 px-1 text-sm text-warn">{hint}</p> : null}
         <div aria-live="polite">
           {hit ? (
             <p className={cx("mt-3 flex items-start gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-sm", celebrating && "sm-pop")}>
@@ -385,3 +399,4 @@ function Burst() {
     </span>
   );
 }
+

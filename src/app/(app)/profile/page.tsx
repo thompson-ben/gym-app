@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Profile" };
 export default async function ProfilePage() {
   const { supabase, userId, email } = await requireUser();
   const columns = "display_name, default_rest_seconds, auto_start_rest, weight_unit";
-  const defaults = { display_name: null, default_rest_seconds: 120, auto_start_rest: false, weight_unit: "kg" };
+  const defaults = { display_name: null, default_rest_seconds: 120, auto_start_rest: true, weight_unit: "kg" };
   let { data } = await supabase.from("profiles").select(columns).eq("id", userId).maybeSingle();
   if (!data) {
     // Accounts created before the database was set up have no profile row yet: create it.

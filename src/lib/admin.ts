@@ -292,6 +292,7 @@ export const SCROLL_ORDER = ["quarter", "half", "three_quarters", "bottom"] as c
 export const CLICK_LABELS: Record<string, string> = {
   hero_start: "Start free (top)",
   hero_try: "Try a workout (top)",
+  hero_start_web: "Start on the web (iPhone top)",
   nav_start: "Start free (menu)",
   nav_signin: "Sign in",
   pricing_start: "Start free (pricing)",
@@ -300,7 +301,7 @@ export const CLICK_LABELS: Record<string, string> = {
   log_last_session: "Log my last session",
   setup_help: "Send my programme",
   share_workout: "Share workout",
-  save_for_gym: "Save it for the gym (not there yet)",
+  save_for_gym: "Save it for later (not at the gym yet)",
 };
 
 export function pageLabel(path: string): string {
