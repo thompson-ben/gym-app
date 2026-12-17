@@ -2,17 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppStorePlanPicker } from "@/components/billing/AppStorePlanPicker";
 import { ManageSubscription } from "@/components/billing/ManageSubscription";
+import { PaywallView } from "@/components/billing/PaywallView";
 import { PlanPicker } from "@/components/billing/PlanPicker";
 import { IconCheck } from "@/components/icons";
 import { buttonClass } from "@/components/styles";
 import { SurveyCard } from "@/components/SurveyCard";
 import { PageHeader } from "@/components/ui";
+import { deferredChargeAt } from "@/lib/billing/charge";
 import { MEMBERSHIP_COLUMNS, membershipState, type MembershipRow } from "@/lib/billing/membership";
 import { isPlanId } from "@/lib/billing/plans";
 import { paymentsConfigured } from "@/lib/billing/server";
+import { formatDate } from "@/lib/format";
 import { isNativeRequest } from "@/lib/native-server";
 import { surveyFor } from "@/lib/surveys";
-import { requireUser } from "@/lib/supabase/server";
+import { requireUser, viewerTimeZone } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Choose a plan" };
 
@@ -32,6 +35,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
   const source = (data as MembershipRow)?.billing_source ?? null;
   // In the iOS app plans are bought with Apple (App Store rules); on the website, with Stripe.
   const native = await isNativeRequest();
+  const timeZone = await viewerTimeZone();
 
   if (state.kind === "free" || state.kind === "paid") {
     return (
@@ -55,6 +59,10 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
   }
 
   const ended = state.kind !== "trial" || reason === "trial_ended";
+  const day = (iso: string) => formatDate(iso, timeZone, { weekday: "short", year: undefined });
+  // On the website, subscribing mid-trial saves the card and charges when the trial ends.
+  const deferTo = native ? null : deferredChargeAt(state);
+  const chargeNote = deferTo ? `You won’t be charged until ${day(deferTo)}, when your free trial ends.` : "You’ll be charged today.";
   // A trial that ended unpaid: ask once what stopped them (migration 19).
   const survey =
     state.kind === "trial_ended"
@@ -67,15 +75,22 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
         title={ended ? "Keep training with Setmodo" : "Choose your plan"}
         back={{ href: "/train", label: "Train" }}
       />
+      <PaywallView code={native ? "paywall_app" : ended ? "paywall_ended" : "paywall_trial"} />
       {ended ? (
         <p className="-mt-2 mb-5 text-muted">Your trial has ended. Everything you’ve logged is safe; choose a plan to keep logging new workouts.</p>
+      ) : deferTo ? (
+        <p className="-mt-2 mb-5 text-muted">Pick a plan now and keep going without a break. You keep the rest of your free trial.</p>
+      ) : state.kind === "trial" && native ? (
+        <p className="-mt-2 mb-5 text-muted">
+          No rush: your free trial runs until {day(state.endsAt)}. Subscribing in the app starts your paid plan straight away.
+        </p>
       ) : (
         <p className="-mt-2 mb-5 text-muted">Pick a plan now and keep going without a break when your trial ends.</p>
       )}
       {native ? (
         <AppStorePlanPicker userId={userId} initial={isPlanId(plan) ? plan : "yearly"} />
       ) : (
-        <PlanPicker initial={isPlanId(plan) ? plan : "yearly"} available={paymentsConfigured()} />
+        <PlanPicker initial={isPlanId(plan) ? plan : "yearly"} available={paymentsConfigured()} chargeNote={chargeNote} />
       )}
       <ul className="mt-8 space-y-2.5">
         {INCLUDED.map((x) => (

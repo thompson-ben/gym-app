@@ -37,6 +37,7 @@ export function SessionView({
   unit,
   together,
   survey,
+  trialNudge,
 }: {
   doc: SessionDoc;
   timeZone: string;
@@ -47,6 +48,8 @@ export function SessionView({
   together?: { groupId: string; names: string[] } | null;
   /** A one-question survey shown under "Workout saved". */
   survey?: ReactNode;
+  /** After the first workout of a free trial: what a plan costs and when they'd pay. */
+  trialNudge?: ReactNode;
 }) {
   const router = useRouter();
   const [doc, setDoc] = useState(initial);
@@ -162,6 +165,7 @@ export function SessionView({
           Your first workout is logged. Next time you do these exercises, today’s sets appear in the Previous column so you know what to aim for.
         </p>
       ) : null}
+      {justFinished ? trialNudge : null}
 
       {!editing && (prs.length || baselines.length) ? (
         <section aria-labelledby="records-title" className="mb-4 rounded-3xl border border-line bg-surface p-4">

@@ -302,10 +302,19 @@ export const CLICK_LABELS: Record<string, string> = {
   setup_help: "Send my programme",
   share_workout: "Share workout",
   save_for_gym: "Save it for later (not at the gym yet)",
+  paywall_trial: "Paywall seen (during trial)",
+  paywall_ended: "Paywall seen (trial ended)",
+  paywall_app: "Paywall seen (iPhone app)",
+  plan_yearly: "Paywall: tapped Yearly",
+  plan_monthly: "Paywall: tapped Monthly",
+  checkout_yearly: "Paywall: started checkout (yearly)",
+  checkout_monthly: "Paywall: started checkout (monthly)",
+  appstore_buy_yearly: "Paywall: tapped Subscribe in app (yearly)",
+  appstore_buy_monthly: "Paywall: tapped Subscribe in app (monthly)",
 };
 
 export function pageLabel(path: string): string {
-  return path === "/" ? "Home page" : path === "/add-weight" ? "Ad page (/add-weight)" : path === "/train" ? "Train (new accounts)" : path === "/sessions" ? "Workout summary" : path === "/workout" ? "Workout logger" : path;
+  return path === "/" ? "Home page" : path === "/add-weight" ? "Ad page (/add-weight)" : path === "/train" ? "Train (new accounts)" : path === "/sessions" ? "Workout summary" : path === "/workout" ? "Workout logger" : path === "/upgrade" ? "Paywall (/upgrade)" : path;
 }
 
 /** admin_time_of_day (migration 31): counts per hour (0–23) and weekday (Monday first), UK time. */

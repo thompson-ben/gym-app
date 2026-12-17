@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { MembershipState } from "@/lib/billing/membership";
-import { YEARLY_PER_MONTH } from "@/lib/billing/plans";
+import { TRIAL_NUDGE_DAYS } from "@/lib/billing/charge";
 import { REFERRAL_DAYS } from "@/lib/referral";
-import { buttonClass, cx } from "../styles";
+import { buttonClass } from "../styles";
 import { ManageSubscription } from "./ManageSubscription";
+import { TrialNudge } from "./TrialNudge";
 
 /** Train screen: trial countdown (with the invite offer), trial ended, or a failed payment. Nothing otherwise. */
 export function MembershipBanner({
@@ -11,6 +12,7 @@ export function MembershipBanner({
   invite = false,
   source = null,
   native = false,
+  timeZone,
 }: {
   state: MembershipState;
   invite?: boolean;
@@ -18,24 +20,24 @@ export function MembershipBanner({
   source?: "stripe" | "apple" | null;
   /** In the iOS app, prices come from the App Store, so none are quoted here. */
   native?: boolean;
+  /** For the trial's end date in the last-days nudge. */
+  timeZone: string;
 }) {
   if (state.kind === "trial") {
-    const urgent = state.daysLeft <= 3;
+    // About day 12 of 14: a fuller card with the price, when they'd be charged and the guarantee.
     return (
       <>
-        <Link
-          href="/upgrade"
-          className={cx(
-            "mt-2 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm",
-            urgent ? "border border-accent-text/50 bg-accent-soft" : "bg-surface-2",
-          )}
-        >
-          <span>
-            <span className="font-semibold">{state.daysLeft === 1 ? "Last day" : `${state.daysLeft} days left`}</span>
-            <span className="text-muted"> of your free trial{urgent && !native ? ` · keep training from ${YEARLY_PER_MONTH}/month` : ""}</span>
-          </span>
-          <span className="shrink-0 font-medium text-accent-text">See plans</span>
-        </Link>
+        {state.daysLeft <= TRIAL_NUDGE_DAYS ? (
+          <TrialNudge state={state} when="ending" native={native} timeZone={timeZone} className="mt-2" />
+        ) : (
+          <Link href="/upgrade" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+            <span>
+              <span className="font-semibold">{`${state.daysLeft} days left`}</span>
+              <span className="text-muted"> of your free trial</span>
+            </span>
+            <span className="shrink-0 font-medium text-accent-text">See plans</span>
+          </Link>
+        )}
         {invite ? (
           <Link href="/profile#invite" className="mt-1.5 block px-1 text-sm text-muted">
             Invite a training partner and get <span className="font-medium text-accent-text">{REFERRAL_DAYS} more days free</span>

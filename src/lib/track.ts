@@ -1,6 +1,7 @@
 "use client";
 
 import { TOUCH_COOKIE, encodeTouch, readTouch, type Touch } from "./attribution";
+import type { PaywallEvent } from "./billing/charge";
 
 /** Browsers asking not to be tracked (Global Privacy Control or Do Not Track) are left alone. */
 export function trackingAllowed(): boolean {
@@ -97,4 +98,12 @@ export function trackDetail(name: DetailEvent, detail: string, pathOverride?: st
   const path = pathOverride ?? window.location.pathname;
   if (!once(`nl_${name}_${detail}_${path}`)) return;
   send(name, { path, detail });
+}
+
+/**
+ * The paywall (/upgrade): seen (trial, ended, or in the iOS app), plan tapped, checkout or App Store
+ * purchase started. Tells "saw the price and said no" apart from "never saw it".
+ */
+export function trackPaywall(code: PaywallEvent) {
+  trackDetail("cta_click", code, "/upgrade");
 }

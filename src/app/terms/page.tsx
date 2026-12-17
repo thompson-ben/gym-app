@@ -19,7 +19,10 @@ export default function TermsPage() {
         <p>
           Payments are handled by Stripe; we never see or store your card details. Subscriptions renew automatically at the end of each month or
           year until you cancel. You can cancel at any time from Profile (Manage subscription); you keep access until the end of the period you
-          have paid for, and you will not be charged again. If we ever change the price, we will tell you by email before it applies to you.
+          have paid for, and you will not be charged again. If you subscribe on the website during your free trial, your first payment is taken
+          when the trial ends (unless it ends within two days), so you keep your free days; cancel before then and you pay nothing. In the
+          iPhone app, the App Store takes the first payment when you subscribe. If we ever change the price, we will tell you by email before it
+          applies to you.
         </p>
         <p>
           Invite a friend: while you are on your free trial, if someone signs up through your invite link, a group workout or a split you
@@ -27,7 +30,8 @@ export default function TermsPage() {
           accounts you create yourself, and we may change or end the offer at any time.
         </p>
         <p>
-          Your right to cancel: you can cancel within 14 days of first subscribing and receive a full refund by emailing {contactLine()}. Deleting your
+          14-day money-back guarantee: if you paid on the website, email {contactLine()} within 14 days of your first payment and we will refund it
+          in full. Payments made through the App Store are refunded by Apple. Deleting your
           account cancels your subscription immediately. Nothing in these terms affects your statutory rights.
         </p>
       </section>

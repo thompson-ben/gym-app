@@ -1,17 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { REFUND_DAYS } from "@/lib/billing/charge";
 import { PLANS, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, type PlanId } from "@/lib/billing/plans";
+import { trackPaywall } from "@/lib/track";
 import { IconCheck } from "../icons";
 import { Button, ErrorNote, cx } from "../ui";
 
-/** Monthly or yearly (yearly first and pre-selected), then Stripe Checkout. */
-export function PlanPicker({ initial = "yearly", available }: { initial?: PlanId; available: boolean }) {
+/**
+ * Monthly or yearly (yearly first and pre-selected), then Stripe Checkout. `chargeNote` says
+ * when they'll first be charged; the money-back guarantee sits under the button.
+ */
+export function PlanPicker({ initial = "yearly", available, chargeNote }: { initial?: PlanId; available: boolean; chargeNote?: string }) {
   const [plan, setPlan] = useState<PlanId>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function checkout() {
+    trackPaywall(`checkout_${plan}`);
     setBusy(true);
     setError(null);
     const res = await fetch("/api/billing/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan }) });
@@ -35,7 +41,10 @@ export function PlanPicker({ initial = "yearly", available }: { initial?: PlanId
             type="button"
             role="radio"
             aria-checked={plan === o.id}
-            onClick={() => setPlan(o.id)}
+            onClick={() => {
+              setPlan(o.id);
+              trackPaywall(`plan_${o.id}`);
+            }}
             className={cx(
               "flex w-full items-center gap-4 rounded-3xl border p-4 text-left transition",
               plan === o.id ? "border-accent-text bg-accent-soft" : "border-line bg-surface hover:bg-surface-2/60",
@@ -55,11 +64,18 @@ export function PlanPicker({ initial = "yearly", available }: { initial?: PlanId
           </button>
         ))}
       </div>
+      {available && chargeNote ? <p className="mt-4 text-center font-medium">{chargeNote}</p> : null}
       <ErrorNote>{error}</ErrorNote>
-      <Button variant="primary" size="lg" className="mt-5 w-full" busy={busy} disabled={!available} onClick={checkout}>
+      <Button variant="primary" size="lg" className="mt-4 w-full" busy={busy} disabled={!available} onClick={checkout}>
         Continue to secure payment
       </Button>
-      <p className="mt-3 text-center text-sm text-faint">
+      {available ? (
+        <p className="mt-4 flex items-start justify-center gap-2 text-sm">
+          <IconCheck size={16} className="mt-0.5 shrink-0 text-accent-text" />
+          <span><span className="font-semibold">{REFUND_DAYS}-day money-back guarantee.</span> <span className="text-muted">Not for you? Email us within {REFUND_DAYS} days of your first payment.</span></span>
+        </p>
+      ) : null}
+      <p className="mt-2 text-center text-sm text-faint">
         {available ? "Prices include VAT. Payments by Stripe. Apple Pay and Google Pay accepted. Cancel any time from Profile." : "Payments aren’t switched on yet. Check back soon."}
       </p>
     </div>

@@ -438,7 +438,7 @@ export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolea
             {paidPlans ? (
               <div className="mx-auto mt-8 max-w-3xl text-center">
                 <Cta track="pricing_start" label="Start your free trial" />
-                <p className="mt-4 text-sm text-faint">After 14 days, choose a plan to keep logging new workouts. Your history stays viewable and exportable either way. Prices include VAT.</p>
+                <p className="mt-4 text-sm text-faint">After 14 days, choose a plan to keep logging new workouts. Your history stays viewable and exportable either way. Prices include VAT, with a 14-day money-back guarantee.</p>
               </div>
             ) : null}
           </div>

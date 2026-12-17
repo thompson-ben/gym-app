@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { PlanId } from "@/lib/billing/plans";
 import { reportClientError } from "@/lib/monitoring";
+import { trackPaywall } from "@/lib/track";
 import { appStorePlans, appStorePurchasesAvailable, buyAppStorePlan, restoreAppStorePurchases, type AppStorePlan } from "@/lib/native-purchases";
 import { IconCheck } from "../icons";
 import { Button, ErrorNote, Spinner, cx } from "../ui";
@@ -38,6 +39,7 @@ export function AppStorePlanPicker({ userId, initial = "yearly" }: { userId: str
   }, [userId]);
 
   async function buy() {
+    trackPaywall(`appstore_buy_${plan}`);
     setBusy("buy");
     setError(null);
     setNotice(null);
@@ -81,7 +83,10 @@ export function AppStorePlanPicker({ userId, initial = "yearly" }: { userId: str
             type="button"
             role="radio"
             aria-checked={plan === o.plan}
-            onClick={() => setPlan(o.plan)}
+            onClick={() => {
+              setPlan(o.plan);
+              trackPaywall(`plan_${o.plan}`);
+            }}
             className={cx(
               "flex w-full items-center gap-4 rounded-3xl border p-4 text-left transition",
               plan === o.plan ? "border-accent-text bg-accent-soft" : "border-line bg-surface",
