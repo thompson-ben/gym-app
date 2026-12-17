@@ -104,7 +104,8 @@ test("a brand-new split starts at its first workout; history and review are reac
   await signIn(page, user);
   await expect(page.getByRole("heading", { level: 1, name: "Day 1" })).toBeVisible();
   await expect(page.getByText("First in your split order")).toBeVisible();
-  await expect(page.getByText("Not performed yet", { exact: true })).toBeVisible();
+  // The reason already says it hasn't been done; no second line saying the same.
+  await expect(page.getByText("Not performed yet", { exact: true })).toHaveCount(0);
   await page.goto("/history");
   await expect(page.getByText("No workouts yet")).toBeVisible();
 });

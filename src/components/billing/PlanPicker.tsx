@@ -11,7 +11,18 @@ import { Button, ErrorNote, cx } from "../ui";
  * Monthly or yearly (yearly first and pre-selected), then Stripe Checkout. `chargeNote` says
  * when they'll first be charged; the money-back guarantee sits under the button.
  */
-export function PlanPicker({ initial = "yearly", available, chargeNote }: { initial?: PlanId; available: boolean; chargeNote?: string }) {
+export function PlanPicker({
+  initial = "yearly",
+  available,
+  chargeNote,
+  deferred = false,
+}: {
+  initial?: PlanId;
+  available: boolean;
+  chargeNote?: string;
+  /** The first payment waits for the trial's end, so nothing is taken today. */
+  deferred?: boolean;
+}) {
   const [plan, setPlan] = useState<PlanId>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +78,7 @@ export function PlanPicker({ initial = "yearly", available, chargeNote }: { init
       {available && chargeNote ? <p className="mt-4 text-center font-medium">{chargeNote}</p> : null}
       <ErrorNote>{error}</ErrorNote>
       <Button variant="primary" size="lg" className="mt-4 w-full" busy={busy} disabled={!available} onClick={checkout}>
-        Continue to secure payment
+        {deferred ? "Add card · £0.00 today" : "Continue to secure payment"}
       </Button>
       {available ? (
         <p className="mt-4 flex items-start justify-center gap-2 text-sm">

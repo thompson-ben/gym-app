@@ -25,6 +25,10 @@ test("a new trial member is asked once how they heard about us, mid-trial how it
   const sam = await newUser("survey-sam");
   await db.query("update public.memberships set status = 'trial', trial_ends_at = now() + interval '12 days', free_access = false where user_id = $1", [sam.id]);
   await signIn(page, sam);
+  // Not before the first workout: that screen is about starting one.
+  await expect(page.getByRole("region", { name: "How did you hear about Setmodo?" })).toHaveCount(0);
+  const sessionId = await finishedWorkout(sam);
+  await page.reload();
 
   // Train: one tap answers, and it isn't asked again.
   const heard = page.getByRole("region", { name: "How did you hear about Setmodo?" });
@@ -36,7 +40,6 @@ test("a new trial member is asked once how they heard about us, mid-trial how it
   await expect(page.getByRole("region", { name: "How did you hear about Setmodo?" })).toHaveCount(0);
 
   // Day 5 of the trial, straight after finishing a workout.
-  const sessionId = await finishedWorkout(sam);
   await db.query("update auth.users set created_at = now() - interval '5 days' where id = $1", [sam.id]);
   await page.goto(`/sessions/${sessionId}?finished=1`);
   const pulse = page.getByRole("region", { name: "How’s Setmodo working for you so far?" });
@@ -64,6 +67,7 @@ test("a new trial member is asked once how they heard about us, mid-trial how it
 
 test("skipping a question means it isn't asked again; admins see answers and comments", async ({ page, browser }) => {
   const jo = await newUser("survey-jo");
+  await finishedWorkout(jo);
   await db.query("update public.memberships set status = 'trial', trial_ends_at = now() - interval '1 day', free_access = false where user_id = $1", [jo.id]);
   await signIn(page, jo);
   // On Train, an ended trial is asked why first; skipping leaves where they heard about us for next time.

@@ -59,7 +59,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
   }
 
   const ended = state.kind !== "trial" || reason === "trial_ended";
-  const day = (iso: string) => formatDate(iso, timeZone, { weekday: "short", year: undefined });
+  const day = (iso: string) => formatDate(iso, timeZone, { weekday: "short" });
   // On the website, subscribing mid-trial saves the card and charges when the trial ends.
   const deferTo = native ? null : deferredChargeAt(state);
   const chargeNote = deferTo ? `You won’t be charged until ${day(deferTo)}, when your free trial ends.` : "You’ll be charged today.";
@@ -90,7 +90,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
       {native ? (
         <AppStorePlanPicker userId={userId} initial={isPlanId(plan) ? plan : "yearly"} />
       ) : (
-        <PlanPicker initial={isPlanId(plan) ? plan : "yearly"} available={paymentsConfigured()} chargeNote={chargeNote} />
+        <PlanPicker initial={isPlanId(plan) ? plan : "yearly"} available={paymentsConfigured()} chargeNote={chargeNote} deferred={Boolean(deferTo)} />
       )}
       <ul className="mt-8 space-y-2.5">
         {INCLUDED.map((x) => (

@@ -23,7 +23,8 @@ function markFromDemo() {
  * The real set logger on example data, with no account: change a weight, enter reps, tick a
  * set. Saved on this phone only (so a refresh keeps it); nothing is sent anywhere.
  */
-export function DemoWorkout({ cta }: { cta: string }) {
+/** `offer`: what signing up costs, shown on the finished card (no prices in the iOS app). */
+export function DemoWorkout({ cta, offer }: { cta: string; offer: string }) {
   const [state, setState] = useState<{ doc: SessionDoc; previous: PreviousMap } | null>(null);
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", []);
   const newId = () => crypto.randomUUID();
@@ -139,6 +140,7 @@ export function DemoWorkout({ cta }: { cta: string }) {
             That’s Setmodo. In your account, today’s sets become “last time” for your next session, so you always know the number to beat, and it tells you when to go heavier.
           </p>
           <p className="mt-2 text-muted">Create an account and {starter.name} will be ready for your first real session.</p>
+          <p className="mt-3 font-medium">{offer}</p>
           <Link href={SIGN_UP} onClick={markFromDemo} className={buttonClass("primary", "lg", "mt-4 w-full")}>{cta}</Link>
           <button type="button" onClick={restart} className="mt-2 h-11 w-full text-sm text-muted underline-offset-4 hover:underline">Start the demo again</button>
         </section>
