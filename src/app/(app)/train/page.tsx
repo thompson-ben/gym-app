@@ -10,6 +10,8 @@ import { LogLastSessionCard, SetupHelp } from "@/components/FirstSessionHelp";
 import { DemoSplitCard, StarterSplits } from "@/components/StarterSplits";
 import { SurveyCard } from "@/components/SurveyCard";
 import { TrainingDaysCard } from "@/components/TrainingDays";
+import { NextWorkoutPlan } from "@/components/NextWorkoutPlan";
+import { PLAN_SKIP_COOKIE, upcomingPlan } from "@/lib/next-workout-plan";
 import { LogPastWorkoutButton, StartWorkoutButton } from "@/components/StartWorkoutButton";
 import { MembershipBanner } from "@/components/billing/MembershipBanner";
 import { GroupWorkoutsSection, type UpcomingGroup } from "@/components/together/GroupWorkoutsSection";
@@ -67,13 +69,16 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   // Trial members who haven't earned their referral days yet see an invite nudge (migration 18).
   // One question at most: why a trial ended unpaid, or where a new account heard about us
   // (migration 19; before it the list is empty).
-  const [invite, survey, askDays] = await Promise.all([
+  const [invite, survey, askDays, planned] = await Promise.all([
     membershipNow.kind === "trial" &&
       supabase.rpc("my_referral_status").then(({ data, error }) => !error && !(data as { rewarded_at?: string | null } | null)?.rewarded_at),
     supabase.rpc("my_survey_prompts").then(({ data, error }) => (error ? null : surveyFor("train", (data as string[] | null) ?? []))),
     // Training days, asked once (migration 26; before it the column is missing and nothing is asked).
     supabase.from("profiles").select("training_days").eq("id", userId).maybeSingle()
       .then(({ data, error }) => !error && data !== null && (data as { training_days: number[] | null }).training_days === null),
+    // When they plan to train next (migration 46; before it the column is missing: undefined, not asked).
+    supabase.from("profiles").select("next_workout_at").eq("id", userId).maybeSingle()
+      .then(({ data, error }) => (error ? undefined : ((data as { next_workout_at: string | null } | null)?.next_workout_at ?? null))),
   ]);
   if (periodError) throw periodError;
   if (openError) throw openError;
@@ -137,7 +142,17 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   // the app banner and the screen tip wait until after that first workout.
   const firstTime = !recent.data.length;
   const surveyCard = survey && !open ? <SurveyCard question={survey} className={firstTime ? "mt-4" : "mt-3"} /> : null;
-  const firstTimeExtra = firstTime && !open ? surveyCard ?? daysCard : null;
+  // With a split ready, the first question is when they'll do it ("Skip" remembers itself). Once
+  // planned it is one line under Start, and the next question in line takes the card's place.
+  const skippedPlan = (await cookies()).get(PLAN_SKIP_COOKIE)?.value === "1";
+  const askPlan = firstTime && !open && Boolean(split && startable.length) && planned !== undefined && (!skippedPlan || planned !== null);
+  const planCard = askPlan ? (
+    <NextWorkoutPlan userId={userId} planned={planned ?? null} workoutName={suggested?.name ?? startable[0]?.name ?? null} native={native} className="mt-4" />
+  ) : null;
+  const planOpen = askPlan && !upcomingPlan(planned, new Date());
+  const nextCard = surveyCard ?? daysCard;
+  // Same shape either way, so the plan card keeps its "Planned for…" note across the refresh.
+  const firstTimeExtra = !firstTime || open || (!planCard && !nextCard) ? null : <>{planCard}{planOpen ? null : nextCard}</>;
 
   return (
     <div className="pt-safe">

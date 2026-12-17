@@ -67,4 +67,28 @@ describe("first-workout nudge (migration 22)", () => {
       await pool.query("update app_settings set billing_secret_hash = $1 where id", [prev]);
     }
   });
+
+  it("waits for the day they planned, and that morning sends it whatever their sign-up age (migration 46)", async () => {
+    const prev = (await pool.query("select billing_secret_hash from app_settings where id")).rows[0].billing_secret_hash;
+    await pool.query("update app_settings set billing_secret_hash = encode(extensions.digest($1::text, 'sha256'), 'hex') where id", [SECRET]);
+    try {
+      const today = await newUser("plan-today", 6); // too new for the usual window
+      const later = await newUser("plan-later", 30); // in the usual window, but planned for later
+      const passed = await newUser("plan-passed", 30); // planned for yesterday: usual window applies
+      const oldToday = await newUser("plan-old-today", 24 * 5); // past 72 hours, planned for today
+      const londonNoon = "date_trunc('day', now() at time zone 'Europe/London') + interval '12 hours'";
+      const at = (days: number) => `((${londonNoon}) + interval '${days} days') at time zone 'Europe/London'`;
+      await pool.query(`update profiles set next_workout_at = ${at(0)} where id = any($1::uuid[])`, [[today, oldToday]]);
+      await pool.query(`update profiles set next_workout_at = ${at(2)} where id = $1`, [later]);
+      await pool.query(`update profiles set next_workout_at = ${at(-1)} where id = $1`, [passed]);
+      await pool.query("update memberships set first_workout_nudged_at = now() where first_workout_nudged_at is null and user_id <> all($1::uuid[])", [users]);
+      const rows = (await pool.query("select * from first_workout_nudges_due($1)", [SECRET])).rows as { user_id: string; next_workout_at: Date | null }[];
+      const ids = rows.map((r) => r.user_id);
+      expect(ids).toEqual(expect.arrayContaining([today, passed, oldToday]));
+      expect(ids).not.toContain(later);
+      expect(rows.find((r) => r.user_id === today)!.next_workout_at).not.toBeNull();
+    } finally {
+      await pool.query("update app_settings set billing_secret_hash = $1 where id", [prev]);
+    }
+  });
 });

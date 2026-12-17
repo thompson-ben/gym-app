@@ -30,6 +30,7 @@ import { loadTargets } from "@/lib/targets";
 import { friendlyError } from "@/lib/supabase/errors";
 import type { Exercise, PreviousPerformance, SessionSet } from "@/lib/types";
 import { ExercisePicker } from "../ExercisePicker";
+import { cancelNextWorkoutReminder } from "@/lib/native-reminders";
 import { PageTip } from "../PageTip";
 import { WorkoutDateSheet } from "../WorkoutDateSheet";
 import { IconAlert, IconChevronLeft, IconMore, IconPlus, IconTimer, IconX } from "../icons";
@@ -155,6 +156,8 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
       return "doc" in r ? r.doc : d;
     });
     const after = recordRef.current.doc;
+    // The first ticked set: the "time to train" reminder (if any) has done its job.
+    if (summary.completedSets === 0) void cancelNextWorkoutReminder();
     const rest = entry?.rest_seconds ?? record.settings.defaultRestSeconds;
     setLastRest(rest);
     // In a superset, rest only after the round, and go straight to the next exercise's set.
