@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { MEMBERSHIP_COLUMNS, membershipState, type MembershipRow } from "@/lib/billing/membership";
 import { PLANS, isPlanId } from "@/lib/billing/plans";
+import { stripeTrialEnd } from "@/lib/billing/charge";
 import { billingSecret, stripeClient } from "@/lib/billing/server";
 import { supabaseAnon } from "@/lib/supabase/anon";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -47,7 +48,9 @@ export async function POST(request: Request) {
       customer,
       client_reference_id: userId,
       line_items: [{ price: price.id, quantity: 1 }],
-      subscription_data: { metadata: { user_id: userId } },
+      // Mid-trial: the card is saved now and first charged when the free trial ends, so
+      // subscribing early never costs them their free days.
+      subscription_data: { metadata: { user_id: userId }, trial_end: stripeTrialEnd(state) },
       allow_promotion_codes: true,
       success_url: `${origin}/upgrade/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/upgrade?plan=${body.plan}`,

@@ -9,6 +9,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { DEMO_COOKIE } from "@/lib/demo";
 import { IN_APP_NAME, PROVIDER_LABEL, isExistingAccountSignup, signupErrorMessage, signupErrorReason, type InApp, type OAuthProvider, type SignupErrorReason } from "@/lib/auth-providers";
 import { CONFIRM_MIN_GAP_MS, confirmAttemptResult, confirmRetryDelay, type ConfirmAttempt } from "@/lib/confirm-wait";
+import { PLANS } from "@/lib/billing/plans";
 import { isNativeApp } from "@/lib/native";
 import { nativeAppleSignIn } from "@/lib/native-apple";
 import { pixelEvent, pixelStep } from "@/lib/pixel";
@@ -31,6 +32,7 @@ export function AuthForm({
   providers = [],
   inApp = null,
   paidPlans = false,
+  native = false,
 }: {
   initialMode: Mode;
   next: string;
@@ -42,6 +44,8 @@ export function AuthForm({
   inApp?: InApp | null;
   /** Paid plans are live, so new accounts start a 14-day trial (otherwise early access is free). */
   paidPlans?: boolean;
+  /** In the iOS app prices come from the App Store, so none are quoted. */
+  native?: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -361,6 +365,11 @@ export function AuthForm({
       <Button type="submit" variant="primary" size="lg" className="w-full" busy={busy}>
         {mode === "sign-in" ? "Sign in" : "Create account"}
       </Button>
+      {mode === "sign-up" ? (
+        <p className="-mt-2 text-center text-sm text-muted">
+          {paidPlans && !native ? `Then ${PLANS.monthly.price}/month or ${PLANS.yearly.price}/year. ` : ""}We’ll email you a link to confirm.
+        </p>
+      ) : null}
       <p className="text-center text-sm text-muted">
         {mode === "sign-in" ? "New to Setmodo?" : "Already have an account?"}{" "}
         <button

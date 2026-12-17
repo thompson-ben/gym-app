@@ -170,7 +170,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
           <span className="font-medium">Your split is ready.</span> Tap Start when you’re at the gym.
         </p>
       ) : null}
-      <MembershipBanner state={membershipNow} invite={invite && !firstTime} source={(membership.data as MembershipRow)?.billing_source ?? null} native={native} />
+      <MembershipBanner state={membershipNow} invite={invite && !firstTime} source={(membership.data as MembershipRow)?.billing_source ?? null} native={native} timeZone={tz} />
       {!firstTime ? surveyCard : null}
       {!open && !firstTime ? <InstallCard /> : null}
 

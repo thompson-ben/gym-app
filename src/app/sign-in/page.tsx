@@ -40,6 +40,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         providers={providers}
         inApp={inApp}
         paidPlans={paidPlans === true}
+        native={isNativeAppUserAgent(ua)}
       />
     </main>
   );

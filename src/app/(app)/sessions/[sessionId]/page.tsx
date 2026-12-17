@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SessionView, type SessionInsights } from "@/components/SessionView";
 import { SurveyCard } from "@/components/SurveyCard";
+import { TrialNudge } from "@/components/billing/TrialNudge";
+import { MEMBERSHIP_COLUMNS, membershipState, type MembershipRow } from "@/lib/billing/membership";
 import { workoutMinutes } from "@/lib/health";
+import { isNativeRequest } from "@/lib/native-server";
 import type { HistorySession } from "@/lib/progress";
 import { compareWithPrevious, recordsFor } from "@/lib/records";
 import { requireUser, viewerTimeZone, viewerUnit } from "@/lib/supabase/server";
@@ -27,13 +30,20 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   if (doc.status === "discarded") notFound();
 
   const justFinished = finished === "1";
-  const [timeZone, unit, together, survey] = await Promise.all([
+  const [timeZone, unit, together, survey, membership] = await Promise.all([
     viewerTimeZone(),
     viewerUnit(),
     togetherFor(supabase, doc.id),
     // Mid-trial "how's it going?", only straight after finishing (migration 19).
     justFinished ? supabase.rpc("my_survey_prompts").then(({ data, error }) => (error ? null : surveyFor("finished", (data as string[] | null) ?? []))) : null,
+    justFinished ? supabase.from("memberships").select(MEMBERSHIP_COLUMNS).maybeSingle().then(({ data }) => membershipState(data as MembershipRow)) : null,
   ]);
+  const insights = await insightsFor(supabase, doc, unit);
+  // Straight after the first workout of a free trial: a gentle "here's what it costs" (not a block).
+  const trialNudge =
+    justFinished && insights.firstWorkout && membership?.kind === "trial" ? (
+      <TrialNudge state={membership} when="first" native={await isNativeRequest()} timeZone={timeZone} className="mb-4" />
+    ) : null;
   return (
     <SessionView
       doc={doc}
@@ -41,8 +51,9 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
       unit={unit}
       together={together}
       justFinished={justFinished}
-      insights={await insightsFor(supabase, doc, unit)}
+      insights={insights}
       survey={survey ? <SurveyCard question={survey} className="mb-4" /> : null}
+      trialNudge={trialNudge}
     />
   );
 }
