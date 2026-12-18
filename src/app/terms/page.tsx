@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { LegalPage, contactLine } from "@/components/legal/LegalPage";
+import { LegalPage, TERMS_UPDATED, contactLine } from "@/components/legal/LegalPage";
 import { COMPANY } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use">
+    <LegalPage title="Terms of use" updated={TERMS_UPDATED}>
       <p>Setmodo is provided by {COMPANY.name} (“we”, “us”), registered in {COMPANY.registeredIn}, company no. {COMPANY.number}.</p>
       <p>By creating an account you agree to these terms. They are written to be readable; please contact {contactLine()} if anything is unclear.</p>
       <section>

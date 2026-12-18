@@ -13,7 +13,7 @@ type Trial = Extract<MembershipState, { kind: "trial" }>;
  * the App Store and Apple charges on subscribing, so neither is quoted.
  */
 export function TrialNudge({ state, when, native, timeZone, className }: { state: Trial; when: "first" | "ending"; native: boolean; timeZone: string; className?: string }) {
-  const day = (iso: string) => formatDate(iso, timeZone, { weekday: "short", year: undefined });
+  const day = (iso: string) => formatDate(iso, timeZone, { weekday: "short" });
   const deferTo = native ? null : deferredChargeAt(state);
   const left = state.daysLeft === 1 ? "Last day" : `${state.daysLeft} days left`;
   const title = when === "first" ? `Great start. ${state.daysLeft === 1 ? "It’s the last day" : `You’ve got ${state.daysLeft} days left`} of your free trial.` : `${left} of your free trial`;

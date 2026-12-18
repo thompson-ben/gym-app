@@ -138,8 +138,9 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   // Which days do you train? Asked once, before a first workout, whatever stage they're at.
   const daysCard = askDays && !open && !recent.data.length ? <TrainingDaysCard userId={userId} native={native} className="mt-4" /> : null;
   // Before a first finished workout the screen is about one thing: Start. Below it sits at most
-  // one other card (a question, else training days, else logging a past session); the invite,
-  // the app banner and the screen tip wait until after that first workout.
+  // one other card (a question, else training days, else logging a past session); the invite, the
+  // "how did you hear about us" question, the app banner and the screen tip wait until after that
+  // first workout. ("What's in the way?" is for exactly these people, so it can show.)
   const firstTime = !recent.data.length;
   const surveyCard = survey && !open ? <SurveyCard question={survey} className={firstTime ? "mt-4" : "mt-3"} /> : null;
   // With a split ready, the first question is when they'll do it ("Skip" remembers itself). Once
@@ -150,7 +151,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
     <NextWorkoutPlan userId={userId} planned={planned ?? null} workoutName={suggested?.name ?? startable[0]?.name ?? null} native={native} className="mt-4" />
   ) : null;
   const planOpen = askPlan && !upcomingPlan(planned, new Date());
-  const nextCard = surveyCard ?? daysCard;
+  const nextCard = (survey === "heard_from" ? null : surveyCard) ?? daysCard;
   // Same shape either way, so the plan card keeps its "Planned for…" note across the refresh.
   const firstTimeExtra = !firstTime || open || (!planCard && !nextCard) ? null : <>{planCard}{planOpen ? null : nextCard}</>;
 
@@ -206,7 +207,10 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
               <p className="mt-1 text-[15px] text-muted">
                 {count(suggested.exerciseCount, "exercise")} · {count(suggested.workingSets, "working set")}
               </p>
-              <p className="text-[15px] text-muted">{suggested.lastPerformed ? `Last performed ${formatShortDate(suggested.lastPerformed, tz)}` : "Not performed yet"}</p>
+              {/* The reason already says whether (and when) it was last done, except for a one-workout split. */}
+              {next.kind === "only" ? (
+                <p className="text-[15px] text-muted">{suggested.lastPerformed ? `Last performed ${formatShortDate(suggested.lastPerformed, tz)}` : "Not performed yet"}</p>
+              ) : null}
               <p className="mt-3 text-sm text-faint">{next.reason}</p>
               <div className="mt-4 flex gap-2">
                 <StartWorkoutButton templateId={suggested.id} size="lg" label="Start" ariaLabel={`Start ${suggested.name}`} className="min-w-0 flex-1" />
