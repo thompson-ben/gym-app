@@ -21,6 +21,8 @@ export const SURVEYS: Record<SurveyQuestion, Survey> = {
       { value: "instagram", label: "Instagram" },
       { value: "facebook", label: "Facebook" },
       { value: "tiktok", label: "TikTok" },
+      { value: "app_store", label: "App Store search" },
+      { value: "youtube", label: "YouTube" },
       { value: "friend", label: "A friend" },
       { value: "search", label: "Google" },
       { value: "other", label: "Other" },

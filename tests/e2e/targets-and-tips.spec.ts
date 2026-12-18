@@ -24,7 +24,7 @@ async function seed(user: TestUser) {
   const { data: tpl } = await user.client.from("workout_templates").insert({ split_id: split!.id, name: "Shoulders & Arms" }).select("id").single().throwOnError();
   await user.client
     .from("template_exercises")
-    .insert({ template_id: tpl!.id, exercise_id: await catalogueId("dumbbell-lateral-raise"), position: 0, target_sets: 3, rep_min: 12, rep_max: 20 })
+    .insert({ template_id: tpl!.id, exercise_id: await catalogueId("dumbbell-lateral-raise"), position: 0, target_sets: 3, rep_min: 12, rep_max: 20, progression_enabled: false })
     .throwOnError();
   await user.client.rpc("activate_split", { p_split_id: split!.id }).throwOnError();
   return tpl!.id as string;
@@ -83,4 +83,33 @@ test("one-time tips explain each screen and can be brought back from Profile", a
   await page.getByRole("button", { name: /Show tips again/ }).click();
   await page.goto("/train");
   await expect(page.getByRole("complementary", { name: "Tip: Your training home" })).toBeVisible();
+});
+
+test("new workouts suggest targets by default, marked as a first guess, and can be adjusted", async ({ page }) => {
+  const user = await newUser("targets-default");
+  const { data: split } = await user.client.from("splits").insert({ name: "Arms" }).select("id").single().throwOnError();
+  const { data: tpl } = await user.client.from("workout_templates").insert({ split_id: split!.id, name: "Shoulders & Arms" }).select("id").single().throwOnError();
+  // No target settings on insert: the database switches them on with a dumbbell's 2.5 kg step.
+  await user.client
+    .from("template_exercises")
+    .insert({ template_id: tpl!.id, exercise_id: await catalogueId("dumbbell-lateral-raise"), position: 0, target_sets: 3, rep_min: 12, rep_max: 20 })
+    .throwOnError();
+  await user.client.rpc("activate_split", { p_split_id: split!.id }).throwOnError();
+  await logPast(user, tpl!.id, 3, [[6.25, 20], [6.25, 20], [6.25, 20]]);
+
+  await signIn(page, user);
+  await page.getByRole("button", { name: "Start Shoulders & Arms" }).click();
+  await page.waitForURL("**/workout/**");
+  const card = page.getByRole("region", { name: RAISE });
+  await expect(card.getByText("8.75 kg × 12")).toBeVisible();
+  await expect(card.getByText(/First target from one session/)).toBeVisible();
+  await expect(card.getByText("Ready to go heavier.")).toHaveCount(0);
+
+  await card.getByRole("button", { name: "Adjust" }).click();
+  const sheet = page.getByRole("dialog", { name: `Targets · ${RAISE}` });
+  await expect(sheet.getByLabel("Weight increment (kg)")).toHaveValue("2.5");
+  await sheet.getByLabel("Weight increment (kg)").fill("1.25");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(card.getByText("7.5 kg × 12")).toBeVisible();
 });

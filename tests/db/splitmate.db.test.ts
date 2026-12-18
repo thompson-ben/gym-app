@@ -697,12 +697,31 @@ describe("next-session targets (migration 8)", () => {
   const candidates = (uid: string, ids: string[]) =>
     as(user(uid), (q) => q("select * from progression_candidates($1::uuid[]) order by completed_at desc", [ids]));
 
-  it("is opt-in, stores only settings, and never creates sets", async () => {
+  it("is on by default for new entries that can progress, stores only settings, and never creates sets", async () => {
     const me = await newUser("targets-optin");
     const split = await createSplit(me, "S");
-    const { entryIds } = await createTemplate(me, split, "A", [{ exerciseId: incline, sets: 2, repMin: 8, repMax: 12 }]);
-    const [row] = await as(user(me), (q) => q("select progression_enabled, progression_increment_kg from template_exercises where id = $1", [entryIds[0]]));
-    expect(row).toEqual({ progression_enabled: false, progression_increment_kg: null });
+    const { entryIds } = await createTemplate(me, split, "A", [
+      { exerciseId: incline, sets: 2, repMin: 8, repMax: 12 },
+      { exerciseId: pulldown },
+      { exerciseId: dip },
+    ]);
+    const settings = (id: string) =>
+      as(user(me), async (q) => (await q("select progression_enabled, progression_increment_kg::float as inc from template_exercises where id = $1", [id]))[0]);
+    // Barbell: 2.5 kg. Cable or machine stack: 5 kg. Dips (bodyweight-based): off, as before.
+    expect(await settings(entryIds[0])).toEqual({ progression_enabled: true, inc: 2.5 });
+    expect(await settings(entryIds[1])).toEqual({ progression_enabled: true, inc: 5 });
+    expect(await settings(entryIds[2])).toEqual({ progression_enabled: false, inc: null });
+    // An explicit choice on insert is kept.
+    const [off] = await as(user(me), (q) =>
+      q("insert into template_exercises (template_id, exercise_id, position, rep_min, rep_max, progression_enabled) select template_id, $2, 9, 8, 12, false from template_exercises where id = $1 returning id", [entryIds[0], squat]),
+    );
+    expect(await settings(off.id)).toEqual({ progression_enabled: false, inc: null });
+    // Someone who lifts in pounds gets 5 lb on a barbell.
+    await as(user(me), (q) => q("update profiles set weight_unit = 'lb' where id = $1", [me]));
+    const { entryIds: lbIds } = await createTemplate(me, split, "B", [{ exerciseId: squat }]);
+    expect(await settings(lbIds[0])).toEqual({ progression_enabled: true, inc: 2.27 });
+    await as(user(me), (q) => q("update profiles set weight_unit = 'kg' where id = $1", [me]));
+    await as(user(me), (q) => q("update template_exercises set progression_enabled = false, progression_increment_kg = null where id = $1", [entryIds[0]]));
     await as(user(me), (q) => q("update template_exercises set progression_enabled = true, progression_increment_kg = 2.5 where id = $1", [entryIds[0]]));
     await expect(
       as(user(me), (q) => q("update template_exercises set progression_increment_kg = 0 where id = $1", [entryIds[0]])),

@@ -10,7 +10,8 @@ import type { PreviousSet, TrackingMode } from "./types";
  * last performance cannot be compared like for like, no target is offered.
  *
  * Eligibility (all required):
- * - The workout entry has targets switched on and a user-chosen weight increment.
+ * - The workout entry has targets switched on and a weight increment (defaulted from the
+ *   equipment for new entries, migration 47; the person can change it).
  * - The exercise is tracked as weight × reps. Bodyweight and added-weight exercises get no
  *   automatic progression: total load depends on bodyweight, which is not recorded.
  * - The entry has a rep range (min and max) and a working-set count.
@@ -53,7 +54,8 @@ export type Target = {
   reps: number[];
   kind: "increase" | "repeat";
   reason: string;
-  basis: { sessionId: string; completedAt: string; workoutName: string; sameEntry: boolean };
+  /** provisional: built from the only comparable session so far, so it may need adjusting. */
+  basis: { sessionId: string; completedAt: string; workoutName: string; sameEntry: boolean; provisional?: boolean };
 };
 
 
@@ -81,13 +83,16 @@ export function computeTarget(input: {
 }): TargetResult {
   const { mode, settings, prescription } = input;
   if (!settings.enabled) return { target: null, note: null };
-  if (mode !== "weight_reps") return { target: null, note: "Targets are only suggested for weight × reps exercises." };
+  // Targets are on by default (migration 47), so an entry that can't progress stays quiet.
+  if (mode !== "weight_reps") return { target: null, note: null };
   const { targetSets, repMin, repMax } = prescription;
   if (!settings.incrementKg || settings.incrementKg <= 0) return { target: null, note: "Set a weight increment to get targets." };
   if (!targetSets || !repMin || !repMax) return { target: null, note: "Set a rep range and working sets to get targets." };
 
   const basis = pickBasis(input.entryId, prescription, input.candidates);
-  if (!basis) return { target: null, note: "No comparable session yet. Log this exercise once with the current sets and rep range." };
+  // First time with this prescription: nothing to build on yet, and nothing worth saying.
+  if (!basis) return { target: null, note: null };
+  const provisional = input.candidates.filter((c) => samePrescription(c.prescription, prescription)).length === 1;
 
   const working = basis.sets.filter((s) => s.set_type === "working").slice(0, targetSets);
   if (working.length < targetSets) {
@@ -100,7 +105,7 @@ export function computeTarget(input: {
   }
 
   const sameEntry = Boolean(input.entryId) && basis.templateExerciseId === input.entryId;
-  const meta = { sessionId: basis.sessionId, completedAt: basis.completedAt, workoutName: basis.workoutName, sameEntry };
+  const meta = { sessionId: basis.sessionId, completedAt: basis.completedAt, workoutName: basis.workoutName, sameEntry, provisional };
 
   if (working.every((s) => s.reps >= repMax)) {
     return {

@@ -23,7 +23,7 @@ describe("one-question surveys", () => {
 
   it("uses the answer codes the database accepts", () => {
     // Must match survey_answer_ok() in migration 19.
-    expect(SURVEYS.heard_from.options.map((o) => o.value)).toEqual(["instagram", "facebook", "tiktok", "friend", "search", "other"]);
+    expect(SURVEYS.heard_from.options.map((o) => o.value)).toEqual(["instagram", "facebook", "tiktok", "app_store", "youtube", "friend", "search", "other"]);
     expect(SURVEYS.trial_pulse.options.map((o) => o.value)).toEqual(["bad", "ok", "great"]);
     expect(SURVEYS.trial_exit.options.map((o) => o.value)).toEqual(["too_expensive", "not_training", "missing_feature", "other_app", "just_looking", "other"]);
     expect(isSurveyAnswer("trial_pulse", "skipped")).toBe(true);

@@ -97,7 +97,7 @@ export const SUPPORT_FAQ: FaqGroup[] = [
     title: "Logging",
     items: [
       { q: "Does it work without signal?", a: "Yes. Every set saves on your phone the moment you tick it, and syncs when you’re back online. Keep the app open until it shows Saved before you delete it or clear your browser data." },
-      { q: "How do targets work?", a: "Switch on targets for an exercise in the workout editor. When every working set reaches the top of your rep range, your next target adds weight (your chosen increment). Otherwise it keeps the weight and aims for more reps." },
+      { q: "How do targets work?", a: "New workouts suggest a target for each weighted exercise once you’ve done it once. Tap Adjust on a target to change the weight increment or switch targets off (or do it in the workout editor). When every working set reaches the top of your rep range, your next target adds weight (your chosen increment). Otherwise it keeps the weight and aims for more reps." },
       { q: "How do I log a superset?", a: "In the workout editor, tap Superset with next on the first exercise. During the workout they’re grouped as A1, A2, and the rest timer starts only after a set of each." },
       { q: "I made a mistake in a workout I’ve finished. Can I fix it?", a: "Yes. Open it from History and tap Edit. Records and progress update to match." },
       { q: "Can I switch between kg and lb?", a: "Yes, in Profile → Weight unit. Everything converts exactly, and you can switch back any time." },
