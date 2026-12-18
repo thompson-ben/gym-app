@@ -6,6 +6,7 @@ const MESSAGES: Record<string, string> = {
   template_not_found: "That workout could not be found.",
   session_not_found: "That workout session could not be found.",
   session_in_progress: "You already have a workout in progress. Resume or discard it first.",
+  invalid_short_plan: "Could not make a shorter version of this workout. Try the full one.",
   session_discarded: "This workout was discarded.",
   session_already_completed: "This workout is already finished.",
   no_completed_sets: "No sets have been confirmed yet.",

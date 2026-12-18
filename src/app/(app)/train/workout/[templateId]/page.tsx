@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LogPastWorkoutButton, StartWorkoutButton } from "@/components/StartWorkoutButton";
+import { ShortWorkoutButton } from "@/components/ShortWorkout";
 import { buttonClass, cx } from "@/components/styles";
 import { PageHeader } from "@/components/ui";
 import { exerciseLabel } from "@/lib/exercises";
@@ -135,6 +136,7 @@ export default async function WorkoutPreviewPage({ params }: { params: Promise<{
           <>
             <StartWorkoutButton templateId={templateId} size="lg" label="Start workout" className="flex-1" disabled={!rows.length} />
             <LogPastWorkoutButton workouts={[{ id: templateId, name: tpl.data.name }]} disabled={!rows.length} variant="secondary" size="lg" />
+            {rows.length > 1 ? <ShortWorkoutButton templateId={templateId} workoutName={tpl.data.name} className="self-center" /> : null}
           </>
         )}
       </div>
