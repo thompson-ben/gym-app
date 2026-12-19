@@ -201,3 +201,29 @@ describe("App Store launch announcement", () => {
     expect(appStoreLaunchEmail({ displayName: null, siteUrl: "https://www.setmodo.com" }).text.startsWith("Hi,")).toBe(true);
   });
 });
+
+describe("What's new announcement", () => {
+  const base = { displayName: "Sam <b>Smith</b>", siteUrl: "https://www.setmodo.com" };
+  it("tells a reopened trial its new end date", async () => {
+    const { whatsNewEmail } = await import("@/lib/emails/whats-new");
+    const m = whatsNewEmail({ ...base, trialEndsAt: "2027-01-03T09:00:00Z", trialHadEnded: true });
+    expect(m.subject).toBe("What’s new in Setmodo (+14 days free)");
+    expect(m.html).toContain("Hi Sam,");
+    expect(m.html).not.toContain("<b>Smith");
+    expect(m.text).toContain("Your free trial had ended, so I’ve reopened it: you’ve got 14 more days to try all of this, until Sunday 3 January. No card needed.");
+    expect(m.text).toContain("- Cardio\n  Log the assault bike");
+  });
+  it("tells a running trial it got 14 more days", async () => {
+    const { whatsNewEmail } = await import("@/lib/emails/whats-new");
+    const m = whatsNewEmail({ ...base, trialEndsAt: "2027-01-10T09:00:00Z", trialHadEnded: false });
+    expect(m.text).toContain("I’ve also added 14 days to your free trial, so it now runs until Sunday 10 January.");
+  });
+  it("leaves the trial out for paying members and founders", async () => {
+    const { whatsNewEmail } = await import("@/lib/emails/whats-new");
+    const m = whatsNewEmail({ ...base, displayName: null, trialEndsAt: null, trialHadEnded: false });
+    expect(m.subject).toBe("What’s new in Setmodo");
+    expect(m.text.startsWith("Hi,")).toBe(true);
+    expect(m.text).not.toContain("trial");
+    expect(m.html).not.toContain("trial");
+  });
+});
