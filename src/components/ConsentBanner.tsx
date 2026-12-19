@@ -38,14 +38,14 @@ export function ConsentBanner() {
     if (granted) pixelEvent("PageView");
   };
   return (
-    <div role="dialog" aria-label="Cookie choice" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-lg rounded-3xl border border-line bg-surface p-4 shadow-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <p className="text-sm leading-relaxed text-muted">
-        Can we use a cookie from Meta to see which of our ads bring people to Setmodo? It counts visits, sign-ups and purchases, never what you do in the app.{" "}
-        <Link href="/privacy#cookies" className="text-accent-text underline underline-offset-4">Privacy</Link>
+    <div role="dialog" aria-label="Cookie choice" className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-lg items-center gap-3 rounded-2xl border border-line bg-surface py-2.5 pr-2.5 pl-4 shadow-2xl mb-[env(safe-area-inset-bottom)]">
+      <p className="min-w-0 flex-1 text-xs leading-4 text-muted">
+        Can Meta’s cookie measure our ads? Never used in the app.{" "}
+        <Link href="/privacy#cookies" className="text-accent-text underline underline-offset-2">Privacy</Link>
       </p>
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => choose(false)} className={buttonClass("secondary", "md", "flex-1")}>No thanks</button>
-        <button type="button" onClick={() => choose(true)} className={buttonClass("primary", "md", "flex-1")}>Accept</button>
+      <div className="flex shrink-0 gap-1.5">
+        <button type="button" onClick={() => choose(false)} className={buttonClass("secondary", "sm")}>No thanks</button>
+        <button type="button" onClick={() => choose(true)} className={buttonClass("primary", "sm")}>Accept</button>
       </div>
     </div>
   );
