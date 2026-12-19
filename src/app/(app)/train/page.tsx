@@ -13,6 +13,7 @@ import { TrainingDaysCard } from "@/components/TrainingDays";
 import { NextWorkoutPlan } from "@/components/NextWorkoutPlan";
 import { PLAN_SKIP_COOKIE, upcomingPlan } from "@/lib/next-workout-plan";
 import { LogPastWorkoutButton, StartWorkoutButton } from "@/components/StartWorkoutButton";
+import { ShortWorkoutButton } from "@/components/ShortWorkout";
 import { MembershipBanner } from "@/components/billing/MembershipBanner";
 import { GroupWorkoutsSection, type UpcomingGroup } from "@/components/together/GroupWorkoutsSection";
 import { MEMBERSHIP_COLUMNS, membershipState, type MembershipRow } from "@/lib/billing/membership";
@@ -216,6 +217,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
                 <StartWorkoutButton templateId={suggested.id} size="lg" label="Start" ariaLabel={`Start ${suggested.name}`} className="min-w-0 flex-1" />
                 <Link href={`/train/workout/${suggested.id}`} className={buttonClass("secondary", "lg")}>Preview</Link>
               </div>
+              {!firstTime ? <ShortWorkoutButton templateId={suggested.id} workoutName={suggested.name} className="mt-2" /> : null}
             </section>
           ) : !open && workouts.length ? (
             <section className="mt-4 rounded-3xl border border-line bg-surface p-5">
