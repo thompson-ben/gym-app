@@ -9,7 +9,7 @@ async function seed(user: TestUser) {
   const { data: tpl } = await user.client.from("workout_templates").insert({ split_id: split!.id, name: "Shoulders" }).select("id").single().throwOnError();
   await user.client
     .from("template_exercises")
-    .insert({ template_id: tpl!.id, exercise_id: await catalogueId("dumbbell-lateral-raise"), position: 0, target_sets: 2, rep_min: 12, rep_max: 20 })
+    .insert({ template_id: tpl!.id, exercise_id: await catalogueId("dumbbell-lateral-raise"), position: 0, target_sets: 2, rep_min: 12, rep_max: 20, progression_enabled: false })
     .throwOnError();
   await user.client.rpc("activate_split", { p_split_id: split!.id }).throwOnError();
   // A past workout at exactly 20 lb (stored as kg), every set at the top of the range.

@@ -12,6 +12,19 @@ const run = (candidates: Candidate[], o: Partial<Parameters<typeof computeTarget
   computeTarget({ mode: "weight_reps", settings: { enabled: true, incrementKg: 2.5 }, prescription: P, entryId: "te1", candidates, ...o });
 
 describe("computeTarget (double progression)", () => {
+  it("stays quiet when there is nothing to build on or the exercise can't progress (targets are on by default)", () => {
+    expect(run([])).toEqual({ target: null, note: null });
+    expect(run([cand([w(30, 12), w(30, 12), w(30, 12)], { prescription: { targetSets: 3, repMin: 6, repMax: 8 } })])).toEqual({ target: null, note: null });
+    expect(run([cand([w(null, 12), w(null, 12), w(null, 12)])], { mode: "bodyweight_reps" })).toEqual({ target: null, note: null });
+  });
+
+  it("marks a target built from the only comparable session as provisional", () => {
+    const first = cand([w(30, 10), w(30, 10), w(30, 10)]);
+    expect(run([first]).target?.basis.provisional).toBe(true);
+    const second = cand([w(30, 11), w(30, 11), w(30, 11)], { sessionId: "s2", completedAt: "2026-09-23T18:00:00Z" });
+    expect(run([first, second]).target).toMatchObject({ reps: [12, 12, 12], basis: { sessionId: "s2", provisional: false } });
+  });
+
   it("adds the user's increment once every working set reaches the top of the range", () => {
     const r = run([cand([wu(20, 10), w(30, 12), w(30, 12), w(30, 12)])]);
     expect(r.target).toMatchObject({ weightKg: 32.5, reps: [8, 8, 8], kind: "increase", reason: "You reached the top of your rep range on all working sets." });

@@ -231,13 +231,19 @@ export function ExerciseCard({
               <span className="mr-2 text-xs font-semibold tracking-[0.12em] text-accent-text uppercase">Target</span>
               <span className="font-medium tabular">{formatTargetSets(shownTarget.target, unit)}</span>
             </p>
-            <button type="button" onClick={onHideTarget} className="-my-2 h-10 shrink-0 px-1 text-sm text-muted hover:text-fg">Hide</button>
+            <span className="flex shrink-0">
+              {onSetupTargets ? (
+                <button type="button" onClick={onSetupTargets} className="-my-2 h-10 px-1 text-sm text-muted hover:text-fg">Adjust</button>
+              ) : null}
+              <button type="button" onClick={onHideTarget} className="-my-2 h-10 px-1 text-sm text-muted hover:text-fg">Hide</button>
+            </span>
           </div>
           <p className="mt-0.5 text-sm text-muted">
             {shownTarget.target.reason}
             {shownTarget.target.basis.sameEntry
               ? ""
               : ` Based on ${shownTarget.target.basis.workoutName}, ${formatShortDate(shownTarget.target.basis.completedAt, timeZone)}.`}
+            {shownTarget.target.basis.provisional ? " First target from one session, so go with what feels right." : ""}
           </p>
           {unconfirmedWorking.some((s) => s.weight_kg !== shownTarget.target!.weightKg) ? (
             <Button size="sm" variant="ghost" className="-ml-2 mt-1 text-accent-text" onClick={() => onUseTarget(shownTarget.target!.weightKg)}>
