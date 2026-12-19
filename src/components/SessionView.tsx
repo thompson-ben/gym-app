@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { removeSet, toPayload, updateSet } from "@/lib/session/doc";
-import { formatDate, formatMinutes, formatSet, formatTarget, repUnit, weightLabel } from "@/lib/format";
+import { cardioUnit, formatClock, formatDate, formatKg, formatMinutes, formatSet, formatTarget, repUnit, weightLabel } from "@/lib/format";
 import { formatTargetSets } from "@/lib/progression";
 import type { PersonalRecord } from "@/lib/records";
 import { shareCard } from "@/lib/share-card";
@@ -12,9 +12,9 @@ import { supersetLabels } from "@/lib/supersets";
 import type { TargetMap } from "@/lib/targets";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
-import { isTimed, isUnloaded, type SessionDoc } from "@/lib/types";
+import { isCardio, isTimed, isUnloaded, type SessionDoc } from "@/lib/types";
 import { formatWeightValue, fromUnit, type WeightUnit } from "@/lib/units";
-import { MAX_REPS, MAX_SECONDS, isValidNumber, parseReps, parseWeight } from "@/lib/validation";
+import { MAX_REPS, MAX_SECONDS, isValidNumber, parseCardioAmount, parseClock, parseReps, parseWeight } from "@/lib/validation";
 import { IconCheck, IconPlus, IconTrash } from "./icons";
 import { cx } from "./styles";
 import { Button, ErrorNote, IconButton, PageHeader } from "./ui";
@@ -86,7 +86,7 @@ export function SessionView({
   async function save() {
     for (const ex of doc.exercises) {
       for (const s of ex.sets) {
-        if (!isValidNumber(s.reps) || s.reps < 1) return setError(`Enter ${isTimed(ex.tracking_mode) ? "seconds" : "reps"} for every set of ${ex.exercise_name}.`);
+        if (!isValidNumber(s.reps) || s.reps < 1) return setError(`Enter ${isCardio(ex.tracking_mode) ? "a time" : isTimed(ex.tracking_mode) ? "seconds" : "reps"} for every set of ${ex.exercise_name}.`);
         if (ex.tracking_mode === "weight_reps" && !isValidNumber(s.weight_kg)) return setError(`Enter a weight for every set of ${ex.exercise_name}.`);
       }
     }
@@ -251,7 +251,27 @@ export function SessionView({
                     return (
                       <div key={s.id} className="flex items-center gap-2">
                         <span className="w-8 text-center text-sm text-muted">{label}</span>
-                        {!isUnloaded(ex.tracking_mode) ? (
+                        {isCardio(ex.tracking_mode) ? (
+                          <>
+                            <EditNumber
+                              label={`${ex.exercise_name} set ${label} time, minutes and seconds`}
+                              value={s.reps}
+                              format={formatClock}
+                              parse={parseClock}
+                              suffix="min"
+                              onChange={(v) => setDoc((d) => updateSet(d, ex.id, s.id, { reps: v }))}
+                            />
+                            <EditNumber
+                              label={`${ex.exercise_name} set ${label} ${cardioUnit(ex.tracking_mode) === "km" ? "distance in km" : "calories"}`}
+                              value={s.weight_kg}
+                              format={(v) => (cardioUnit(ex.tracking_mode) === "km" ? formatKg(v) : String(Math.round(v)))}
+                              parse={(t) => parseCardioAmount(t, cardioUnit(ex.tracking_mode))}
+                              suffix={cardioUnit(ex.tracking_mode)}
+                              onChange={(v) => setDoc((d) => updateSet(d, ex.id, s.id, { weight_kg: v }))}
+                            />
+                          </>
+                        ) : null}
+                        {isCardio(ex.tracking_mode) ? null : !isUnloaded(ex.tracking_mode) ? (
                           <EditNumber
                             label={`${ex.exercise_name} set ${label} ${weightLabel(ex.tracking_mode, unit)}`}
                             value={s.weight_kg}
@@ -264,13 +284,13 @@ export function SessionView({
                             onChange={(v) => setDoc((d) => updateSet(d, ex.id, s.id, { weight_kg: v }))}
                           />
                         ) : null}
-                        <EditNumber
+                        {isCardio(ex.tracking_mode) ? null : <EditNumber
                           label={`${ex.exercise_name} set ${label} ${isTimed(ex.tracking_mode) ? "seconds" : "reps"}`}
                           value={s.reps}
                           parse={(t) => parseReps(t, isTimed(ex.tracking_mode) ? MAX_SECONDS : MAX_REPS)}
                           suffix={repUnit(ex.tracking_mode)}
                           onChange={(v) => setDoc((d) => updateSet(d, ex.id, s.id, { reps: v }))}
-                        />
+                        />}
                         <IconButton label={`Remove set ${label}`} onClick={() => setDoc((d) => removeSet(d, ex.id, s.id))}><IconTrash size={18} /></IconButton>
                       </div>
                     );
@@ -345,7 +365,7 @@ function EditNumber({
     <label className="relative flex-1">
       <span className="sr-only">{label}</span>
       <input
-        inputMode={suffix === "reps" || suffix === "s" ? "numeric" : "decimal"}
+        inputMode={suffix === "min" ? "text" : suffix === "reps" || suffix === "s" || suffix === "cal" ? "numeric" : "decimal"}
         value={text}
         aria-invalid={invalid || undefined}
         onChange={(e) => {

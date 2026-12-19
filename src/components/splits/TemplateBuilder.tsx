@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { exerciseLabel } from "@/lib/exercises";
+import { defaultRange, exerciseLabel, rangeEditor, rangeKind } from "@/lib/exercises";
 import { formatDuration, formatTarget, humanize } from "@/lib/format";
 import { supersetLabels } from "@/lib/supersets";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -84,9 +84,9 @@ export function TemplateBuilder({
     if (picker?.replace) {
       const id = picker.replace;
       const before = entries;
-      // A range of seconds above 100 doesn't fit a reps exercise: go back to the default range.
+      // Reps, seconds and minutes of cardio don't carry over: swapping between them starts from the default range.
       const old = entries.find((e) => e.id === id);
-      const reset = !isTimed(exercise.tracking_mode) && Math.max(old?.rep_min ?? 0, old?.rep_max ?? 0) > 100 ? { rep_min: 8, rep_max: 12 } : {};
+      const reset = old && rangeKind(old.exercise.tracking_mode) !== rangeKind(exercise.tracking_mode) ? defaultRange(exercise.tracking_mode) : {};
       setEntries((list) => list.map((e) => (e.id === id ? { ...e, ...reset, exercise } : e)));
       await run(supabase.from("template_exercises").update({ exercise_id: exercise.id, ...reset }).eq("id", id), () => setEntries(before));
       return;
@@ -99,8 +99,8 @@ export function TemplateBuilder({
           exercise_id: exercise.id,
           position: entries.length,
           target_sets: 2,
-          // Holds start at 10–20 seconds, other exercises at 8–12 reps.
-          ...(isTimed(exercise.tracking_mode) ? { rep_min: 10, rep_max: 20 } : { rep_min: 8, rep_max: 12 }),
+          // Cardio starts at 10–20 minutes, holds at 10–20 seconds, other exercises at 8–12 reps.
+          ...defaultRange(exercise.tracking_mode),
         })
         .select("id, position, target_sets, rep_min, rep_max, rest_seconds, notes, progression_enabled, progression_increment_kg, superset_next")
         .single(),
@@ -270,23 +270,24 @@ function TargetsSheet({
   onClose: () => void;
   onSave: (patch: Partial<Entry>) => Promise<void>;
 }) {
-  const [min, setMin] = useState(entry.rep_min?.toString() ?? "");
-  const [max, setMax] = useState(entry.rep_max?.toString() ?? "");
+  const ed = rangeEditor(entry.exercise.tracking_mode);
+  const shown = (n: number | null) => (n === null ? "" : String(Math.max(1, Math.round(n / ed.factor))));
+  const [min, setMin] = useState(shown(entry.rep_min));
+  const [max, setMax] = useState(shown(entry.rep_max));
   const [rest, setRest] = useState<number | null>(entry.rest_seconds);
   const [notes, setNotes] = useState(entry.notes ?? "");
   const [progress, setProgress] = useState(entry.progression_enabled);
   const [increment, setIncrement] = useState(entry.progression_increment_kg === null ? "" : formatWeightValue(Number(entry.progression_increment_kg), unit));
   const [error, setError] = useState<string | null>(null);
   const canProgress = entry.exercise.tracking_mode === "weight_reps";
-  const timed = isTimed(entry.exercise.tracking_mode);
-  const limit = timed ? 3600 : 100;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const rmin = min ? Number(min) : null;
     const rmax = max ? Number(max) : null;
-    const valid = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= limit);
-    if (!valid(rmin) || !valid(rmax)) return setError(timed ? "Seconds must be whole numbers from 1 to 3600." : "Reps must be whole numbers from 1 to 100.");
+    const stored = (n: number | null) => (n === null ? null : n * ed.factor);
+    const valid = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= ed.max);
+    if (!valid(rmin) || !valid(rmax)) return setError(ed.error);
     if (rmin !== null && rmax !== null && rmin > rmax) return setError("The minimum cannot exceed the maximum.");
     const parsed = parseIncrement(increment, unit);
     const inc = "kg" in parsed ? parsed.kg : null;
@@ -296,8 +297,8 @@ function TargetsSheet({
       if (inc === null) return setError(`Choose a weight increment between ${INCREMENT_RANGE[unit].min} and ${INCREMENT_RANGE[unit].max} ${unit}.`);
     }
     void onSave({
-      rep_min: rmin,
-      rep_max: rmax,
+      rep_min: stored(rmin),
+      rep_max: stored(rmax),
       rest_seconds: rest,
       notes: notes.trim() || null,
       progression_enabled: progress && canProgress,
@@ -309,14 +310,14 @@ function TargetsSheet({
     <Sheet open onClose={onClose} title={exerciseLabel(entry.exercise)}>
       <form onSubmit={submit} className="space-y-4 pb-2">
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-muted">{timed ? "Hold time (seconds)" : "Rep range"}</legend>
+          <legend className="mb-1.5 text-sm font-medium text-muted">{ed.legend}</legend>
           <div className="flex items-center gap-3">
-            <Input aria-label={timed ? "Minimum seconds" : "Minimum reps"} inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ""))} placeholder={timed ? "10" : "8"} className="text-center" />
+            <Input aria-label={`Minimum ${ed.what}`} inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ""))} placeholder={ed.placeholders[0]} className="text-center" />
             <span className="text-muted">to</span>
-            <Input aria-label={timed ? "Maximum seconds" : "Maximum reps"} inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} placeholder={timed ? "20" : "12"} className="text-center" />
-            {timed ? <span className="text-muted">s</span> : null}
+            <Input aria-label={`Maximum ${ed.what}`} inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} placeholder={ed.placeholders[1]} className="text-center" />
+            {ed.unit ? <span className="text-muted">{ed.unit}</span> : null}
           </div>
-          {timed ? <p className="mt-1.5 text-xs text-faint">For one fixed time, enter it twice, e.g. 15 to 15.</p> : null}
+          {ed.kind !== "reps" ? <p className="mt-1.5 text-xs text-faint">For one fixed time, enter it twice, e.g. {ed.kind === "cardio" ? "20 to 20" : "15 to 15"}.</p> : null}
         </fieldset>
         <Field label="Rest between sets">
           {(id) => (

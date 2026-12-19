@@ -1,4 +1,4 @@
-import { isTimed, isUnloaded, type SetType, type TrackingMode } from "./types";
+import { isCardio, isTimed, isUnloaded, type SetType, type TrackingMode } from "./types";
 import { formatWeightValue, type WeightUnit } from "./units";
 
 /** One completed workout as loaded for export (names are the session's own snapshot). */
@@ -22,7 +22,8 @@ export type ExportSession = {
 
 /**
  * Column names. The weight column is named after the unit it is in (weight_kg / weight_lb).
- * Timed exercises (holds) leave reps empty and fill seconds, the last column.
+ * Timed exercises (holds) leave reps empty and fill seconds. Cardio fills seconds plus calories
+ * or distance_km (what the machine showed), and leaves weight and reps empty.
  */
 export const csvHeader = (unit: WeightUnit) => [
   "date",
@@ -38,6 +39,8 @@ export const csvHeader = (unit: WeightUnit) => [
   "logged_afterwards",
   "session_id",
   "seconds",
+  "calories",
+  "distance_km",
 ];
 
 /**
@@ -57,6 +60,8 @@ const MEANING: Record<TrackingMode, string> = {
   bodyweight_reps: "",
   duration: "",
   added_weight_duration: "added to bodyweight",
+  cardio_calories: "",
+  cardio_distance: "",
 };
 
 /** Local date and time (yyyy-mm-dd, hh:mm) of a timestamp in a time zone. */
@@ -89,12 +94,14 @@ export function sessionsToCsv(sessions: ExportSession[], timeZone: string, unit:
             e.name,
             n,
             set.set_type === "warmup" ? "warm-up" : "working",
-            isUnloaded(e.tracking_mode) ? null : Number(formatWeightValue(set.weight_kg ?? 0, unit)),
+            isUnloaded(e.tracking_mode) || isCardio(e.tracking_mode) ? null : Number(formatWeightValue(set.weight_kg ?? 0, unit)),
             isTimed(e.tracking_mode) ? null : set.reps,
             MEANING[e.tracking_mode],
             s.backdated ? "yes" : "no",
             s.id,
             isTimed(e.tracking_mode) ? set.reps : null,
+            e.tracking_mode === "cardio_calories" ? set.weight_kg : null,
+            e.tracking_mode === "cardio_distance" ? set.weight_kg : null,
           ]
             .map(csvField)
             .join(","),

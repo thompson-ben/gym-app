@@ -1,10 +1,10 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { formatSet } from "@/lib/format";
+import { cardioUnit, formatClock, formatKg, formatSet } from "@/lib/format";
 import { formatWeightValue, fromUnit, type WeightUnit } from "@/lib/units";
-import { isAddedWeight, isTimed, isUnloaded, type PreviousSet, type SessionSet, type TrackingMode } from "@/lib/types";
-import { MAX_REPS, MAX_SECONDS, isValidNumber, parseReps, parseWeight } from "@/lib/validation";
+import { isAddedWeight, isCardio, isTimed, isUnloaded, type PreviousSet, type SessionSet, type TrackingMode } from "@/lib/types";
+import { MAX_REPS, MAX_SECONDS, isValidNumber, parseCardioAmount, parseClock, parseReps, parseWeight } from "@/lib/validation";
 import { IconCheck } from "../icons";
 import { cx } from "../styles";
 
@@ -61,10 +61,17 @@ export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
     focusReps: () => repsRef.current?.focus(),
   }));
   const done = Boolean(set.completed_at);
-  const weight = useNumberField(set.weight_kg, (t) => parseWeight(t, unit), (n) => formatWeightValue(n, unit));
+  // Cardio: the reps box is the time (minutes:seconds) and the weight box is what the machine
+  // showed (calories or km), stored as is and never converted to pounds.
+  const cardio = isCardio(mode);
+  const kind = cardioUnit(mode);
+  const parseLoad = (t: string) => (cardio ? parseCardioAmount(t, kind) : parseWeight(t, unit));
+  const formatLoad = (n: number | null) => (cardio ? (n === null ? "" : kind === "km" ? formatKg(n) : String(Math.round(n))) : formatWeightValue(n, unit));
+  const weight = useNumberField(set.weight_kg, parseLoad, formatLoad);
   const timed = isTimed(mode);
-  const parseAmount = (t: string) => parseReps(t, timed ? MAX_SECONDS : MAX_REPS);
-  const reps = useNumberField(set.reps, parseAmount, (n) => (n === null ? "" : String(n)));
+  const parseAmount = (t: string) => (cardio ? parseClock(t) : parseReps(t, timed ? MAX_SECONDS : MAX_REPS));
+  const formatAmount = (n: number | null) => (n === null ? "" : cardio ? formatClock(n) : String(n));
+  const reps = useNumberField(set.reps, parseAmount, formatAmount);
   const [flash, setFlash] = useState(false);
   // A second tap within this window is treated as the same tap (no confirm-then-undo).
   const lastToggle = useRef(Number.NEGATIVE_INFINITY);
@@ -78,6 +85,75 @@ export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
   const setName = `${exerciseName}, ${ordinal}`;
   const needWeight = (missing === "weight" || missing === "both") && set.weight_kg === null;
   const needReps = (missing === "reps" || missing === "both") && (set.reps === null || set.reps < 1);
+
+  const weightInput = (
+    <input
+      ref={weightRef}
+      inputMode={cardio && kind === "cal" ? "numeric" : "decimal"}
+      enterKeyHint={cardio ? "done" : "next"}
+      autoComplete="off"
+      aria-label={`${setName} ${cardio ? (kind === "km" ? "distance in km" : "calories") : isAddedWeight(mode) ? `added weight in ${unit}` : `weight in ${unit}`}`}
+      aria-invalid={weight.invalid || undefined}
+      placeholder={cardio ? (previous?.weight_kg != null ? formatLoad(previous.weight_kg) : kind) : isAddedWeight(mode) ? "0" : unit}
+      value={weight.text}
+      onFocus={(e) => { weight.setFocused(true); e.currentTarget.select(); }}
+      onBlur={() => {
+        weight.setFocused(false);
+        if (weight.invalid) weight.setText(formatLoad(set.weight_kg));
+      }}
+      onChange={(e) => {
+        weight.setText(e.target.value);
+        const v = parseLoad(e.target.value);
+        if (v === null || isValidNumber(v)) onChange({ weight_kg: v === null || cardio ? v : fromUnit(v, unit) });
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (!cardio) repsRef.current?.focus();
+          else {
+            if (!done) onToggleDone();
+            e.currentTarget.blur();
+          }
+        }
+      }}
+      className={cx(numberInput, "scroll-my-28", weight.invalid ? "border-danger" : needWeight ? "border-warn" : "border-line")}
+    />
+  );
+  const repsInput = (
+    <input
+      ref={repsRef}
+      inputMode={cardio ? "text" : "numeric"}
+      enterKeyHint={cardio ? "next" : "done"}
+      autoComplete="off"
+      aria-label={`${setName} ${cardio ? "time, minutes and seconds" : timed ? "seconds" : "reps"}`}
+      aria-invalid={reps.invalid || undefined}
+      placeholder={previous ? formatAmount(previous.reps) : cardio ? "min" : timed ? "secs" : "reps"}
+      value={reps.text}
+      onFocus={(e) => { reps.setFocused(true); e.currentTarget.select(); }}
+      onBlur={() => {
+        reps.setFocused(false);
+        if (reps.invalid) reps.setText(formatAmount(set.reps));
+        else if (cardio) reps.setText(formatAmount(set.reps));
+      }}
+      onChange={(e) => {
+        reps.setText(e.target.value);
+        const v = parseAmount(e.target.value);
+        if (v === null || isValidNumber(v)) onChange({ reps: v });
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (cardio) {
+            weightRef.current?.focus();
+            return;
+          }
+          if (!done) onToggleDone();
+          e.currentTarget.blur();
+        }
+      }}
+      className={cx(numberInput, "scroll-my-28", reps.invalid ? "border-danger" : needReps ? "border-warn" : "border-line")}
+    />
+  );
 
   return (
     <div
@@ -104,65 +180,29 @@ export const SetRow = forwardRef<SetRowHandle, Props>(function SetRow(
         {label}
       </button>
       <div className="min-w-0 truncate text-center text-[13px] text-fg/85 tabular min-[380px]:text-[14px]" aria-label={previous ? `Previous: ${formatSet(mode, previous.weight_kg, previous.reps, unit)}` : "No previous set"}>
-        {previous ? formatSet(mode, previous.weight_kg, previous.reps, unit) : <span className="text-faint">—</span>}
+        {previous && cardio ? (
+          // Time over the amount, so both fit the narrow column ("cal"/"km" is in the heading).
+          <span className="block leading-tight">
+            {formatClock(previous.reps)}
+            {previous.weight_kg !== null ? <span className="block text-[12px] text-muted">{formatLoad(previous.weight_kg)}</span> : null}
+          </span>
+        ) : previous ? (
+          formatSet(mode, previous.weight_kg, previous.reps, unit)
+        ) : (
+          <span className="text-faint">—</span>
+        )}
       </div>
-      {showWeight ? (
-        <input
-          ref={weightRef}
-          inputMode="decimal"
-          enterKeyHint="next"
-          autoComplete="off"
-          aria-label={`${setName} ${isAddedWeight(mode) ? `added weight in ${unit}` : `weight in ${unit}`}`}
-          aria-invalid={weight.invalid || undefined}
-          placeholder={isAddedWeight(mode) ? "0" : unit}
-          value={weight.text}
-          onFocus={(e) => { weight.setFocused(true); e.currentTarget.select(); }}
-          onBlur={() => {
-            weight.setFocused(false);
-            if (weight.invalid) weight.setText(formatWeightValue(set.weight_kg, unit));
-          }}
-          onChange={(e) => {
-            weight.setText(e.target.value);
-            const v = parseWeight(e.target.value, unit);
-            if (v === null || isValidNumber(v)) onChange({ weight_kg: v === null ? null : fromUnit(v, unit) });
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              repsRef.current?.focus();
-            }
-          }}
-          className={cx(numberInput, "scroll-my-28", weight.invalid ? "border-danger" : needWeight ? "border-warn" : "border-line")}
-        />
-      ) : null}
-      <input
-        ref={repsRef}
-        inputMode="numeric"
-        enterKeyHint="done"
-        autoComplete="off"
-        aria-label={`${setName} ${timed ? "seconds" : "reps"}`}
-        aria-invalid={reps.invalid || undefined}
-        placeholder={previous ? String(previous.reps) : timed ? "secs" : "reps"}
-        value={reps.text}
-        onFocus={(e) => { reps.setFocused(true); e.currentTarget.select(); }}
-        onBlur={() => {
-          reps.setFocused(false);
-          if (reps.invalid) reps.setText(set.reps === null ? "" : String(set.reps));
-        }}
-        onChange={(e) => {
-          reps.setText(e.target.value);
-          const v = parseAmount(e.target.value);
-          if (v === null || isValidNumber(v)) onChange({ reps: v });
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (!done) onToggleDone();
-            e.currentTarget.blur();
-          }
-        }}
-        className={cx(numberInput, "scroll-my-28", reps.invalid ? "border-danger" : needReps ? "border-warn" : "border-line")}
-      />
+      {cardio ? (
+        <>
+          {repsInput}
+          {weightInput}
+        </>
+      ) : (
+        <>
+          {showWeight ? weightInput : null}
+          {repsInput}
+        </>
+      )}
       <button
         type="button"
         onClick={(e) => {

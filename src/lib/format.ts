@@ -1,4 +1,4 @@
-import { isAddedWeight, isTimed, isUnloaded, type TrackingMode } from "./types";
+import { isAddedWeight, isCardio, isTimed, isUnloaded, type TrackingMode } from "./types";
 import { formatWeightValue, type WeightUnit } from "./units";
 
 const LABELS: Record<string, string> = {
@@ -21,11 +21,35 @@ export function formatKg(kg: number | null | undefined): string {
 /** "reps", or "s" for timed exercises (whose reps fields hold seconds). */
 export const repUnit = (mode: TrackingMode | undefined) => (mode && isTimed(mode) ? "s" : "reps");
 
-/** Column heading for the reps / seconds input. */
-export const repColumn = (mode: TrackingMode | undefined) => (mode && isTimed(mode) ? "Secs" : "Reps");
+/** Column heading for the reps / seconds input ("Time" for cardio, entered as minutes:seconds). */
+export const repColumn = (mode: TrackingMode | undefined) => (mode && isCardio(mode) ? "Time" : mode && isTimed(mode) ? "Secs" : "Reps");
+
+/** 750 -> "12:30", 45 -> "0:45", 3900 -> "1:05:00". */
+export function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** What a cardio machine counts: "cal" or "km". */
+export const cardioUnit = (mode: TrackingMode) => (mode === "cardio_distance" ? "km" : "cal");
+
+/** 142 -> "142 cal", 2.5 -> "2.5 km" (cardio amounts are never converted to pounds). */
+export function formatCardioAmount(mode: TrackingMode, value: number): string {
+  return mode === "cardio_distance" ? `${formatKg(value)} km` : `${Math.round(value)} cal`;
+}
+
+/** A cardio set: "12:30 · 142 cal", or just "12:30" when no amount was entered. */
+export function formatCardioSet(mode: TrackingMode, amount: number | null, seconds: number | null): string {
+  const time = seconds === null ? "–" : formatClock(seconds);
+  return amount === null || amount === undefined ? time : `${time} · ${formatCardioAmount(mode, amount)}`;
+}
 
 /** Weight (stored in kg) and reps (or seconds) as shown in the Previous column, e.g. "72.5 × 9", "+10 × 10", "12 reps", "15 s", "+10 × 30 s", in the user's unit. */
 export function formatSet(mode: TrackingMode, weight: number | null, reps: number | null, unit: WeightUnit = "kg"): string {
+  if (isCardio(mode)) return formatCardioSet(mode, weight, reps);
   const r = reps ?? "–";
   const amount = isTimed(mode) ? `${r} s` : `${r}`;
   if (isUnloaded(mode)) return isTimed(mode) ? amount : `${r} reps`;
@@ -36,6 +60,7 @@ export function formatSet(mode: TrackingMode, weight: number | null, reps: numbe
 }
 
 export function weightLabel(mode: TrackingMode, unit: WeightUnit = "kg"): string {
+  if (isCardio(mode)) return cardioUnit(mode);
   return isAddedWeight(mode) ? `+${unit}` : unit;
 }
 
@@ -43,6 +68,14 @@ export function weightLabel(mode: TrackingMode, unit: WeightUnit = "kg"): string
 export function formatTarget(sets: number | null, repMin: number | null, repMax: number | null, mode?: TrackingMode): string {
   const range =
     repMin && repMax ? (repMin === repMax ? `${repMin}` : `${repMin}–${repMax}`) : repMin ? `${repMin}+` : repMax ? `≤${repMax}` : null;
+  if (mode && isCardio(mode) && (repMin || repMax)) {
+    const all = [repMin, repMax].filter((n): n is number => Boolean(n));
+    const minutes = all.every((n) => n % 60 === 0);
+    const f = (n: number) => (minutes ? String(n / 60) : formatClock(n));
+    const span = repMin && repMax ? (repMin === repMax ? f(repMin) : `${f(repMin)}–${f(repMax)}`) : repMin ? `${f(repMin)}+` : `≤${f(repMax!)}`;
+    const text = minutes ? `${span} min` : span;
+    return sets ? `${sets} × ${text}` : text;
+  }
   const timed = mode && isTimed(mode);
   if (sets && range) return `${sets} × ${range}${timed ? " s" : ""}`;
   if (sets) return `${sets} ${sets === 1 ? "set" : "sets"}`;

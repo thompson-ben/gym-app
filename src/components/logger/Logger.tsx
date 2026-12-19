@@ -28,7 +28,7 @@ import { cancelFinishReminder, cancelRestAlert, finishReminderAt, restAlertAt, s
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { loadTargets } from "@/lib/targets";
 import { friendlyError } from "@/lib/supabase/errors";
-import type { Exercise, PreviousPerformance, SessionSet } from "@/lib/types";
+import { isCardio, type Exercise, type PreviousPerformance, type SessionSet } from "@/lib/types";
 import { ExercisePicker } from "../ExercisePicker";
 import { cancelNextWorkoutReminder } from "@/lib/native-reminders";
 import { PageTip } from "../PageTip";
@@ -426,7 +426,9 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
 
         {doc.exercises.length > 0 ? (
           <PageTip id="workout" title="Logging a set" compact>
-            {hasPrevious
+            {doc.exercises.every((e) => isCardio(e.tracking_mode))
+              ? "Enter your time and what the machine shows, then tick ✓."
+              : hasPrevious
               ? "Last time’s weights are filled in. Add your reps, then tick ✓."
               : "Enter the weight and reps, then tick ✓ after each set."}
           </PageTip>

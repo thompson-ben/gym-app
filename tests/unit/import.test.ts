@@ -154,7 +154,7 @@ describe("matching exercises", () => {
     expect(guessMode([set(0, 0, 45)])).toBe("duration");
     expect(guessMode([set(10, 0, 30)])).toBe("added_weight_duration");
     expect(guessMode([set(0, 0, 0)])).toBeNull();
-    expect(guessMode([{ ...set(0, 0, 1500), distance: 5 }])).toBeNull();
+    expect(guessMode([{ ...set(0, 0, 1500), distance: 5 }])).toBe("cardio_distance");
   });
 });
 
@@ -168,15 +168,23 @@ describe("planning an import", () => {
     expect(toPayloadSet({ ...s, reps: 0 }, "weight_reps")).toBeNull();
     expect(toPayloadSet({ ...s, weight: 1500 }, "weight_reps")).toBeNull();
     expect(toPayloadSet({ ...s, weight: -10 }, "added_weight_reps")).toBeNull();
+    // Cardio: seconds are the time; distance in km (or metres, converted); no time, no set.
+    expect(toPayloadSet({ ...s, distance: 2.456 }, "cardio_distance")).toEqual({ set_type: "working", weight_kg: 2.46, reps: 30 });
+    expect(toPayloadSet({ ...s, distance: 2000 }, "cardio_distance")?.weight_kg).toBe(2);
+    expect(toPayloadSet({ ...s, distance: 5 }, "cardio_calories")?.weight_kg).toBeNull();
+    expect(toPayloadSet({ ...s, seconds: 0, distance: 5 }, "cardio_distance")).toBeNull();
   });
 
   it("builds workouts, new exercises and a summary", () => {
     const plan = planImport(parseExport(STRONG, "kg"), CATALOGUE, new Date(2025, 0, 1));
     expect(plan.sessions).toHaveLength(2);
-    expect(plan.sets).toBe(6);
-    expect(plan.skippedCardio).toEqual(["Running"]);
+    expect(plan.sets).toBe(7);
+    expect(plan.skippedCardio).toEqual([]);
     expect(plan.first).toEqual(new Date(2024, 2, 5, 18, 30));
-    expect(plan.newExercises).toEqual([{ key: expect.any(String), name: "Cable Woodchop Thing", primary_muscle: "core", equipment: "cable", tracking_mode: "weight_reps" }]);
+    expect(plan.newExercises).toEqual([
+      { key: expect.any(String), name: "Running", primary_muscle: "full_body", equipment: "other", tracking_mode: "cardio_distance" },
+      { key: expect.any(String), name: "Cable Woodchop Thing", primary_muscle: "core", equipment: "cable", tracking_mode: "weight_reps" },
+    ]);
     const [push, pull] = plan.sessions;
     expect(push.key).toBe("2024-03-05 18:30:00|Push, heavy");
     expect(push.exercises).toEqual([
@@ -186,8 +194,10 @@ describe("planning an import", () => {
         { set_type: "working", weight_kg: 80, reps: 5 },
       ] },
       { exercise_id: "plank", notes: null, superset_next: false, sets: [{ set_type: "working", weight_kg: null, reps: 60 }] },
+      // Cardio comes across: 5000 m in 25 minutes.
+      { exercise_key: plan.newExercises[0].key, notes: null, superset_next: false, sets: [{ set_type: "working", weight_kg: 5, reps: 1500 }] },
     ]);
-    expect(pull.exercises[1].exercise_key).toBe(plan.newExercises[0].key);
+    expect(pull.exercises[1].exercise_key).toBe(plan.newExercises[1].key);
     expect(plan.exercises.find((e) => e.name === "Bench Press (Barbell)")).toMatchObject({ match: { id: "bb-bench" }, sets: 3 });
   });
 
@@ -200,8 +210,8 @@ describe("planning an import", () => {
   it("sends new exercises first, then workouts in batches, then points them at the new ids", () => {
     const plan = planImport(parseExport(STRONG, "kg"), CATALOGUE, new Date(2025, 0, 1));
     const batches = importBatches(plan, 1);
-    expect(batches.map((b) => [b.exercises.length, b.sessions.length])).toEqual([[1, 0], [0, 1], [0, 1]]);
-    const key = plan.newExercises[0].key;
+    expect(batches.map((b) => [b.exercises.length, b.sessions.length])).toEqual([[2, 0], [0, 1], [0, 1]]);
+    const key = plan.newExercises[1].key;
     const [, pull] = resolveExerciseKeys(plan.sessions, { [key]: "new-id" });
     expect(pull.exercises[1]).toMatchObject({ exercise_id: "new-id" });
     expect(pull.exercises[1]).not.toHaveProperty("exercise_key");

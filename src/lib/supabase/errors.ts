@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   session_not_found: "That workout session could not be found.",
   session_in_progress: "You already have a workout in progress. Resume or discard it first.",
   invalid_short_plan: "Could not make a shorter version of this workout. Try the full one.",
+  distance_too_far: "That distance is too far for one set. Check the km.",
+  weight_too_high: "That weight is too high. Check the number.",
   session_discarded: "This workout was discarded.",
   session_already_completed: "This workout is already finished.",
   no_completed_sets: "No sets have been confirmed yet.",

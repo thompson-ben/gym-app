@@ -1,6 +1,7 @@
 import { formatWeight, type WeightUnit } from "./units";
 import { E1RM_REP_LIMIT, estimate1RM } from "./progress";
-import { isAddedWeight, isTimed, isUnloaded, type PreviousSet, type TrackingMode } from "./types";
+import { formatCardioAmount, formatClock } from "./format";
+import { isAddedWeight, isCardio, isTimed, isUnloaded, type PreviousSet, type TrackingMode } from "./types";
 
 /**
  * Personal records and like-for-like comparisons. Everything is derived from the user's
@@ -48,6 +49,23 @@ export function recordsFor(mode: TrackingMode, current: DatedSets, history: Date
   if (!earlier.length) return [{ kind: "first", label: "First recorded performance", detail: "Your baseline for this exercise is set." }];
 
   const out: PersonalRecord[] = [];
+  if (isCardio(mode)) {
+    // Most calories or furthest distance in one set, and the longest set.
+    const amounts = (sets: PreviousSet[]) => sets.map((s) => s.weight_kg).filter((v): v is number => v !== null);
+    const nowA = amounts(now);
+    const beforeA = amounts(earlier);
+    if (nowA.length && beforeA.length && Math.max(...nowA) > Math.max(...beforeA)) {
+      out.push({
+        kind: "heaviest",
+        label: mode === "cardio_distance" ? "Furthest in a set" : "Most calories in a set",
+        detail: `${formatCardioAmount(mode, Math.max(...nowA))} (previous best ${formatCardioAmount(mode, Math.max(...beforeA))})`,
+      });
+    }
+    const longest = Math.max(...now.map((s) => s.reps));
+    const before = Math.max(...earlier.map((s) => s.reps));
+    if (longest > before) out.push({ kind: "most_reps", label: "Longest set", detail: `${formatClock(longest)} (previous best ${formatClock(before)})` });
+    return out;
+  }
   if (isUnloaded(mode)) {
     const best = Math.max(...now.map((s) => s.reps));
     const before = Math.max(...earlier.map((s) => s.reps));
@@ -109,6 +127,22 @@ export function compareWithPrevious(mode: TrackingMode, current: PreviousSet[], 
   const n = Math.min(now.length, before.length);
   const a = before.slice(0, n);
   const b = now.slice(0, n);
+
+  if (isCardio(mode)) {
+    // Like for like: compare the total amount when both sessions have one, else the total time.
+    const total = (sets: PreviousSet[]) => (sets.every((s) => s.weight_kg !== null) ? sets.reduce((t, s) => t + (s.weight_kg ?? 0), 0) : null);
+    const [x, y] = [total(a), total(b)];
+    if (x !== null && y !== null) {
+      const diff = Math.round((y - x) * 100) / 100;
+      if (diff === 0) return mode === "cardio_distance" ? "Same distance as last time" : "Same calories as last time";
+      return mode === "cardio_distance"
+        ? `${formatCardioAmount(mode, Math.abs(diff))} ${diff > 0 ? "further" : "less far"} in total`
+        : `${formatCardioAmount(mode, Math.abs(diff))} ${diff > 0 ? "more" : "fewer"} in total`;
+    }
+    const diff = b.reduce((t, s) => t + s.reps, 0) - a.reduce((t, s) => t + s.reps, 0);
+    if (diff === 0) return "Same time as last time";
+    return `${formatClock(Math.abs(diff))} ${diff > 0 ? "longer" : "shorter"} in total`;
+  }
 
   if (isUnloaded(mode)) {
     const diff = b.reduce((t, s) => t + s.reps, 0) - a.reduce((t, s) => t + s.reps, 0);
