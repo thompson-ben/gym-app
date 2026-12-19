@@ -78,7 +78,7 @@ describe("timed exercises: seconds in the reps fields", () => {
       }],
       "Europe/London",
     );
-    expect(csv.trim().split("\r\n")[1]).toBe("2026-10-05,09:00,Skill,,Front Lever,1,working,,,,no,s1,15");
+    expect(csv.trim().split("\r\n")[1]).toBe("2026-10-05,09:00,Skill,,Front Lever,1,working,,,,no,s1,15,,");
   });
 });
 

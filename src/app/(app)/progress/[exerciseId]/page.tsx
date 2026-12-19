@@ -56,6 +56,10 @@ export default async function ExercisePage({
   const bestDefinition =
     exercise.tracking_mode === "weight_reps"
       ? "Best set = the completed working set with the highest estimated 1RM, from sets of 12 reps or fewer."
+      : exercise.tracking_mode === "cardio_calories"
+        ? "Best set = the completed working set with the most calories, then the longest time. Calories are what the machine showed."
+      : exercise.tracking_mode === "cardio_distance"
+        ? "Best set = the completed working set with the furthest distance, then the longest time."
       : exercise.tracking_mode === "bodyweight_reps"
         ? "Best set = the completed working set with the most reps."
         : exercise.tracking_mode === "duration"

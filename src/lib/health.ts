@@ -7,7 +7,7 @@
  * to shortly after the last one.
  */
 
-import { isTimed, isUnloaded, isAddedWeight, type SessionDoc, type TrackingMode } from "./types";
+import { isCardio, isTimed, isUnloaded, isAddedWeight, type SessionDoc, type TrackingMode } from "./types";
 
 /** If the workout was left open, it ends this long after the last ticked set. */
 export const HEALTH_END_GRACE_MS = 5 * 60_000;
@@ -24,6 +24,14 @@ function tickTimes(doc: Pick<SessionDoc, "exercises">): number[] {
     .filter(Number.isFinite);
 }
 
+/** When each ticked set began: a cardio set is ticked at the end of its time, so it began that long before. */
+function setStartTimes(doc: Pick<SessionDoc, "exercises">): number[] {
+  return doc.exercises
+    .flatMap((e) => e.sets.map((s) => ({ s, cardio: isCardio(e.tracking_mode) })))
+    .flatMap(({ s, cardio }) => (s.completed_at ? [Date.parse(s.completed_at) - (cardio ? Math.max(0, s.reps ?? 0) * 1000 : 0)] : []))
+    .filter(Number.isFinite);
+}
+
 /**
  * The real span of a workout finished at `endAt`: from Start (or 10 minutes before the first ticked
  * set, if Start was tapped earlier than that) to `endAt` (or 5 minutes after the last ticked set, if
@@ -34,7 +42,7 @@ export function workoutWindow(doc: WindowDoc, endAt: Date): { start: number; end
   if (!Number.isFinite(started)) return null;
   const ticked = tickTimes(doc);
   if (!ticked.length) return null;
-  const start = Math.max(started, Math.min(...ticked) - START_GRACE_MS);
+  const start = Math.max(started, Math.min(...setStartTimes(doc)) - START_GRACE_MS);
   const end = Math.min(endAt.getTime(), Math.max(...ticked) + HEALTH_END_GRACE_MS);
   return { start, end: Math.max(end, start + MIN_MS) };
 }
@@ -66,7 +74,12 @@ export function workoutMinutes(doc: Pick<SessionDoc, "started_at" | "completed_a
  *    Bodyweight moves count about 70% of body weight.
  * A typical 50-minute session of 15 sets at 80 kg comes to roughly 240 kcal. An estimate,
  * labelled as one in the app.
+ *
+ * Cardio sets count on their own: the calories the machine showed when they were entered, else
+ * their time at about 6 METs above rest (steady, hard-ish effort). Their time isn't counted again
+ * as lifting time.
  */
+export const CARDIO_ACTIVE_MET = 6;
 export const STRENGTH_ACTIVE_MET = 3.5;
 export const SET_CREDIT_CAP_MS = 4 * 60_000;
 const LIFT_METRES = 0.5;
@@ -82,7 +95,12 @@ function loadKg(mode: TrackingMode, weightKg: number | null, bodyKg: number): nu
 
 /** Estimated active kcal for a workout, or 0 without a sensible body weight or any ticked set. */
 export function estimateActiveKcal(doc: Pick<SessionDoc, "exercises">, window_: { start: number; end: number }, bodyKg: number | null | undefined): number {
-  if (!bodyKg || !Number.isFinite(bodyKg) || bodyKg < 30 || bodyKg > 300) return 0;
+  const machineKcal = doc.exercises
+    .filter((e) => e.tracking_mode === "cardio_calories")
+    .flatMap((e) => e.sets)
+    .reduce((n, s) => n + (s.completed_at && s.weight_kg !== null ? Math.max(0, Number(s.weight_kg) || 0) : 0), 0);
+  // Without a sensible body weight only what a machine counted can be saved.
+  if (!bodyKg || !Number.isFinite(bodyKg) || bodyKg < 30 || bodyKg > 300) return Math.round(machineKcal);
   const sets = doc.exercises
     .flatMap((e) => e.sets.map((s) => ({ mode: e.tracking_mode, s, t: s.completed_at ? Date.parse(s.completed_at) : NaN })))
     .filter((x) => Number.isFinite(x.t))
@@ -90,12 +108,18 @@ export function estimateActiveKcal(doc: Pick<SessionDoc, "exercises">, window_: 
   let prev = window_.start;
   let activeMs = 0;
   let joules = 0;
+  let cardioKcal = machineKcal;
   for (const { mode, s, t } of sets) {
+    if (isCardio(mode)) {
+      if (mode !== "cardio_calories" || s.weight_kg === null) cardioKcal += (CARDIO_ACTIVE_MET * bodyKg * Math.min(5 * 3600, Math.max(0, s.reps ?? 0))) / 3600;
+      prev = Math.max(prev, t);
+      continue;
+    }
     activeMs += Math.min(SET_CREDIT_CAP_MS, Math.max(0, t - prev));
     prev = Math.max(prev, t);
     // Timed holds move nothing; their time is already counted above.
     if (!isTimed(mode)) joules += (loadKg(mode, s.weight_kg, bodyKg) * Math.max(0, s.reps ?? 0) * 9.81 * LIFT_METRES) / MUSCLE_EFFICIENCY;
   }
   const hours = Math.min(activeMs, 4 * 3_600_000) / 3_600_000;
-  return Math.round(STRENGTH_ACTIVE_MET * bodyKg * hours + joules / 4184);
+  return Math.round(STRENGTH_ACTIVE_MET * bodyKg * hours + joules / 4184 + cardioKcal);
 }

@@ -17,6 +17,8 @@ const MODE_NOTE: Record<TrackingMode, string> = {
   bodyweight_reps: " · reps only",
   duration: " · time",
   added_weight_duration: " · added weight × time",
+  cardio_calories: " · time + calories",
+  cardio_distance: " · time + distance",
 };
 
 let cache: Exercise[] | null = null;

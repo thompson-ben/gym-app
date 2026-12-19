@@ -1,4 +1,11 @@
-export type TrackingMode = "weight_reps" | "bodyweight_reps" | "added_weight_reps" | "duration" | "added_weight_duration";
+export type TrackingMode =
+  | "weight_reps"
+  | "bodyweight_reps"
+  | "added_weight_reps"
+  | "duration"
+  | "added_weight_duration"
+  | "cardio_calories"
+  | "cardio_distance";
 export type SetType = "working" | "warmup";
 
 export type Exercise = {
@@ -91,13 +98,21 @@ export const TRACKING_MODES: { value: TrackingMode; label: string; hint: string 
   { value: "bodyweight_reps", label: "Reps only", hint: "Bodyweight movements without added load" },
   { value: "duration", label: "Time", hint: "Holds in seconds, e.g. front lever, L-sit, plank" },
   { value: "added_weight_duration", label: "Added weight × time", hint: "Holds with extra load, e.g. weighted dead hang. 0 = bodyweight only" },
+  { value: "cardio_calories", label: "Cardio: time + calories", hint: "Machines that count calories, e.g. assault bike, rower, ski erg" },
+  { value: "cardio_distance", label: "Cardio: time + distance", hint: "Distance in km, e.g. treadmill, outdoor run" },
 ];
 
 /**
  * Timed exercises (migration 20) store the seconds held in the reps fields: a set's `reps`
  * is its seconds, and a rep range is a range of seconds.
  */
-export const isTimed = (mode: TrackingMode) => mode === "duration" || mode === "added_weight_duration";
+export const isTimed = (mode: TrackingMode) => mode === "duration" || mode === "added_weight_duration" || isCardio(mode);
+/**
+ * Cardio (migration 49): a set's `reps` is its time in seconds and `weight_kg` holds what the
+ * machine showed: calories (cardio_calories) or km (cardio_distance), never a load and never
+ * converted to pounds. That amount is optional; the time is required.
+ */
+export const isCardio = (mode: TrackingMode) => mode === "cardio_calories" || mode === "cardio_distance";
 /** Load is extra weight on top of bodyweight ("+10 kg"; 0 = bodyweight). */
 export const isAddedWeight = (mode: TrackingMode) => mode === "added_weight_reps" || mode === "added_weight_duration";
 /** No load is recorded at all. */

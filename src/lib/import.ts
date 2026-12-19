@@ -116,6 +116,8 @@ export function parseExport(csv: string, unit: WeightUnit): ParsedFile {
   } else {
     throw new ImportFileError("This doesn’t look like a Strong or Hevy export. Export your workouts as CSV from the app’s settings and choose that file.");
   }
+  // Distance is converted to km (Setmodo's cardio unit); a header naming miles is converted.
+  const kmPerUnit = c.distance >= 0 && /\bmi|mile/.test(cols[c.distance]) ? 1.609344 : 1;
   if (c.date < 0 || c.exercise < 0 || c.reps < 0) throw new ImportFileError("Some columns are missing from this file. Export it again from the app and try once more.");
 
   const workouts = new Map<string, RawWorkout>();
@@ -149,12 +151,13 @@ export function parseExport(csv: string, unit: WeightUnit): ParsedFile {
 
     const rowUnit: WeightUnit = c.unitCol >= 0 && /lb/i.test(r[c.unitCol] ?? "") ? "lb" : c.unitCol >= 0 && /kg/i.test(r[c.unitCol] ?? "") ? "kg" : fileUnit ?? unit;
     const weight = num(r[c.weight]);
+    const distance = c.distance >= 0 ? num(r[c.distance]) : null;
     entry.sets.push({
       warmup,
       weight: weight === null ? null : rowUnit === "lb" ? weight * KG_PER_LB : weight,
       reps: num(r[c.reps]),
       seconds: c.seconds >= 0 ? num(r[c.seconds]) : null,
-      distance: c.distance >= 0 ? num(r[c.distance]) : null,
+      distance: distance === null ? null : distance * kmPerUnit,
     });
   }
   return { source, workouts: [...workouts.values()].sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime()), unitInFile: fileUnit !== null || c.unitCol >= 0 };
@@ -246,15 +249,15 @@ function guessEquipment(name: string, mode: TrackingMode): string {
   const n = ` ${name.toLowerCase()} `;
   const found = EQUIPMENT.find((e) => e.words.some((w) => n.includes(` ${w} `)));
   if (found) return found.equipment;
-  return mode === "weight_reps" ? "other" : "bodyweight";
+  return mode === "weight_reps" || cardio(mode) ? "other" : "bodyweight";
 }
 
-/** How a new custom exercise should be tracked, from its sets; null for cardio (distance only). */
+/** How a new custom exercise should be tracked, from its sets (distance means cardio); null if nothing usable. */
 export function guessMode(sets: RawSet[]): TrackingMode | null {
   const withReps = sets.filter((s) => (s.reps ?? 0) >= 1);
   const loaded = sets.some((s) => (s.weight ?? 0) > 0);
   if (withReps.length) return loaded ? "weight_reps" : "bodyweight_reps";
-  if (sets.some((s) => (s.distance ?? 0) > 0)) return null;
+  if (sets.some((s) => (s.distance ?? 0) > 0)) return "cardio_distance";
   if (sets.some((s) => (s.seconds ?? 0) >= 1)) return loaded ? "added_weight_duration" : "duration";
   return null;
 }
@@ -283,17 +286,26 @@ export type ImportPlan = {
   newExercises: NewExercise[];
   sessions: PayloadSession[];
   sets: number;
-  /** Distance-only (cardio) exercises, which Setmodo doesn't track. */
+  /** Exercises with nothing Setmodo can record (e.g. cardio with a distance but no time). */
   skippedCardio: string[];
   first: Date | null;
   last: Date | null;
 };
 
 const timed = (m: TrackingMode) => m === "duration" || m === "added_weight_duration";
+const cardio = (m: TrackingMode) => m === "cardio_calories" || m === "cardio_distance";
 const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
 
 /** A set as Setmodo stores it for that tracking mode, or null if it can't be (empty, or out of range). */
 export function toPayloadSet(s: RawSet, mode: TrackingMode): PayloadSet | null {
+  if (cardio(mode)) {
+    // Time is required. Distance comes across for distance machines; exports carry no calories.
+    if (s.seconds === null || s.seconds < 1 || s.seconds > 18_000) return null;
+    // Some exports give metres: nobody covers 100 km in one set, so a bigger number is metres.
+    const d = s.distance && s.distance > 0 ? (s.distance >= 100 ? s.distance / 1000 : s.distance) : null;
+    const km = mode === "cardio_distance" && d !== null && d < 1000 ? round(d, 2) : null;
+    return { set_type: s.warmup ? "warmup" : "working", weight_kg: km, reps: Math.round(s.seconds) };
+  }
   const amount = timed(mode) ? s.seconds : s.reps;
   if (amount === null || amount < 1) return null;
   const reps = Math.round(amount);
@@ -361,7 +373,7 @@ export function planImport(file: ParsedFile, exercises: Exercise[], now = new Da
       .map((p) => ({ key: p.key, name: p.name.slice(0, 80), primary_muscle: guessMuscle(p.name), equipment: guessEquipment(p.name, p.mode!), tracking_mode: p.mode! })),
     sessions,
     sets: total,
-    skippedCardio: planned.filter((p) => !p.mode).map((p) => p.name),
+    skippedCardio: planned.filter((p) => !p.mode || (p.sets === 0 && p.mode && cardio(p.mode))).map((p) => p.name),
     first: sessions.length ? new Date(sessions[0].started_at) : null,
     last: sessions.length ? new Date(sessions[sessions.length - 1].started_at) : null,
   };

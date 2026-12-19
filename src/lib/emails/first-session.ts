@@ -1,5 +1,6 @@
 import { APP_STORE_URL } from "../site";
-import { isAddedWeight, isTimed, isUnloaded, type TrackingMode } from "../types";
+import { formatCardioSet } from "../format";
+import { isAddedWeight, isCardio, isTimed, isUnloaded, type TrackingMode } from "../types";
 import { formatWeight, type WeightUnit } from "../units";
 import { appStoreNote, emailLayout, esc, p } from "./layout";
 
@@ -19,12 +20,13 @@ export type FirstSessionData = {
   autoSaved?: boolean;
 };
 
-const MODES: TrackingMode[] = ["weight_reps", "bodyweight_reps", "added_weight_reps", "duration", "added_weight_duration"];
+const MODES: TrackingMode[] = ["weight_reps", "bodyweight_reps", "added_weight_reps", "duration", "added_weight_duration", "cardio_calories", "cardio_distance"];
 
 /** "60 kg × 8", "+10 kg × 6", "BW × 8", "12 reps", "45 s", in the member's unit. */
 export function bestSetLabel(e: FirstSessionExercise, unit: WeightUnit): string {
   const mode = (MODES as string[]).includes(e.mode) ? (e.mode as TrackingMode) : "weight_reps";
   const reps = e.reps ?? 0;
+  if (isCardio(mode)) return formatCardioSet(mode, e.weight_kg === null ? null : Number(e.weight_kg), reps);
   const amount = isTimed(mode) ? `${reps} s` : `${reps}`;
   const kg = e.weight_kg === null ? 0 : Number(e.weight_kg);
   if (isUnloaded(mode)) return isTimed(mode) ? amount : `${reps} reps`;

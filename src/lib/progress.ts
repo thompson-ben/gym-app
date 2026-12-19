@@ -1,4 +1,5 @@
-import { isAddedWeight, isTimed, isUnloaded, type PreviousSet, type TrackingMode } from "./types";
+import { formatCardioSet, formatClock } from "./format";
+import { isAddedWeight, isCardio, isTimed, isUnloaded, type PreviousSet, type TrackingMode } from "./types";
 import { formatWeightValue, toUnit, type WeightUnit } from "./units";
 
 export type HistorySession = {
@@ -58,6 +59,15 @@ export type MetricInfo = { id: Metric; label: string; title: string; unit: strin
 
 /** Metrics that are meaningful for a tracking mode, default first. */
 export function metricsFor(mode: TrackingMode, unit: WeightUnit = "kg"): MetricInfo[] {
+  if (isCardio(mode)) {
+    const km = mode === "cardio_distance";
+    return [
+      km
+        ? { id: "heaviest", label: "Distance", title: "Distance per session", unit: "km", description: "Distance added up over the session’s working sets, from what you entered off the machine." }
+        : { id: "heaviest", label: "Calories", title: "Calories per session", unit: "cal", description: "Calories added up over the session’s working sets, as the machine counted them." },
+      { id: "reps", label: "Total time", title: "Total time per session", unit: "min", description: "Time added up over all working sets in the session, in minutes." },
+    ];
+  }
   if (mode === "weight_reps") {
     return [
       {
@@ -115,6 +125,7 @@ export type SeriesPoint = {
 };
 
 const setText = (mode: TrackingMode, s: PreviousSet, unit: WeightUnit) => {
+  if (isCardio(mode)) return formatCardioSet(mode, s.weight_kg, s.reps);
   const amount = isTimed(mode) ? `${s.reps} s` : `${s.reps}`;
   if (isUnloaded(mode)) return isTimed(mode) ? amount : `${s.reps} reps`;
   return `${isAddedWeight(mode) ? "+" : ""}${formatWeightValue(s.weight_kg ?? 0, unit)} ${unit} × ${amount}`;
@@ -128,6 +139,20 @@ export function progressSeries(history: HistorySession[], mode: TrackingMode, me
     const working = s.sets.filter((x) => x.set_type === "working");
     if (!working.length) continue;
     const base = { sessionId: s.session_id, date: s.completed_at, workout: s.template_name };
+    if (isCardio(mode)) {
+      const sets = `${working.length} working ${working.length === 1 ? "set" : "sets"}`;
+      const seconds = working.reduce((n, x) => n + x.reps, 0);
+      if (metric === "reps") {
+        points.push({ ...base, value: round1(seconds / 60), detail: `${formatClock(seconds)} over ${sets}` });
+        continue;
+      }
+      // Calories or km as entered (never converted); sessions with none entered are left out.
+      const counted = working.filter((x) => x.weight_kg !== null);
+      if (!counted.length) continue;
+      const total = Math.round(counted.reduce((n, x) => n + (x.weight_kg ?? 0), 0) * 100) / 100;
+      points.push({ ...base, value: total, detail: `${formatClock(seconds)} over ${sets}` });
+      continue;
+    }
     if (metric === "e1rm" && mode === "weight_reps") {
       const best = bestSet(working.filter(eligibleForE1RM), mode);
       if (!best) continue;
@@ -165,6 +190,8 @@ export function setScore(mode: TrackingMode, x: PreviousSet): number {
     return (x.weight_kg ?? 0) * 1000 + x.reps;
   }
   if (isUnloaded(mode)) return x.reps;
+  // Cardio: most calories or distance, then the longest time.
+  if (isCardio(mode)) return (x.weight_kg ?? 0) * 100_000 + x.reps;
   return (x.weight_kg ?? 0) * 1000 + x.reps;
 }
 

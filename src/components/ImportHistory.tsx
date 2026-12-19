@@ -217,7 +217,7 @@ export function ImportHistoryRow({ unit }: { unit: WeightUnit }) {
             </div>
 
             {step.plan.skippedCardio.length ? (
-              <p className="text-sm text-muted">Cardio isn’t tracked in Setmodo, so {step.plan.skippedCardio.join(", ")} won’t be imported.</p>
+              <p className="text-sm text-muted">{step.plan.skippedCardio.join(", ")} won’t be imported: there’s no time or reps to record.</p>
             ) : null}
             <p className="text-sm text-muted">You can rename or edit new exercises afterwards from their page in Progress.</p>
           </div>

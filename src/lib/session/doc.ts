@@ -1,4 +1,4 @@
-import { isAddedWeight, isUnloaded, type Exercise, type PreviousMap, type SessionDoc, type SessionExercise, type SessionSet, type SetType } from "../types";
+import { isAddedWeight, isCardio, isUnloaded, type Exercise, type PreviousMap, type SessionDoc, type SessionExercise, type SessionSet, type SetType } from "../types";
 import { isValidNumber } from "../validation";
 import { matchPrevious, suggestWeight } from "./previous";
 
@@ -16,8 +16,9 @@ function plannedSet(ex: SessionExercise, sets: SessionSet[], setType: SetType, p
   const matched = matchPrevious(rows, prev)[rows.length - 1];
   // Without a matching set from last time, continue from the set above it in this session.
   const above = sets.at(-1)?.weight_kg;
+  // Cardio amounts (calories, km) are results, not settings, so they are never prefilled.
   const weight =
-    isUnloaded(ex.tracking_mode)
+    isUnloaded(ex.tracking_mode) || isCardio(ex.tracking_mode)
       ? null
       : matched
         ? matched.weight_kg
@@ -59,7 +60,8 @@ export function updateSet(doc: SessionDoc, exId: string, setId: string, patch: P
     if (index < 0) return ex;
     const target = ex.sets[index];
     const sets = ex.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s));
-    if ("weight_kg" in patch && patch.weight_kg !== target.weight_kg) {
+    // A new weight carries down to the sets below; a cardio result (calories, km) never does.
+    if ("weight_kg" in patch && patch.weight_kg !== target.weight_kg && !isCardio(ex.tracking_mode)) {
       let following = target.weight_kg;
       for (let i = index + 1; i < sets.length; i++) {
         const s = sets[i];
@@ -92,6 +94,11 @@ export type CompleteError = "reps_required" | "weight_required" | "weight_and_re
 export function validateCompletion(ex: SessionExercise, set: SessionSet): { weight: number | null } | { error: CompleteError } {
   const noReps = !isValidNumber(set.reps) || set.reps < 1;
   // Both missing on a loaded exercise: say so at once, not one box after the other.
+  if (isCardio(ex.tracking_mode)) {
+    // Time is required; calories or distance are optional (not every machine shows them).
+    if (noReps) return { error: "reps_required" };
+    return set.weight_kg === null || isValidNumber(set.weight_kg) ? { weight: set.weight_kg } : { error: "invalid" };
+  }
   if (noReps && !isUnloaded(ex.tracking_mode) && !isAddedWeight(ex.tracking_mode) && set.weight_kg === null) return { error: "weight_and_reps_required" };
   if (noReps) return { error: "reps_required" };
   if (isUnloaded(ex.tracking_mode)) return { weight: null };

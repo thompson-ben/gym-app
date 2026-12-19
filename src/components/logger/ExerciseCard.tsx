@@ -10,7 +10,7 @@ import { formatTargetSets, targetMet, topOfRangeLastTime, topOfRangeNow } from "
 import type { TargetInfo } from "@/lib/targets";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { startingHint } from "@/lib/first-time";
-import { isAddedWeight, isTimed, isUnloaded, type PreviousPerformance, type SessionExercise, type SessionSet, type SetType } from "@/lib/types";
+import { isAddedWeight, isCardio, isTimed, isUnloaded, type PreviousPerformance, type SessionExercise, type SessionSet, type SetType } from "@/lib/types";
 import { IconArrowUpRight, IconChevronDown, IconHistory, IconMinus, IconMore, IconPlus, IconSwap } from "../icons";
 import { cx } from "../styles";
 import { Button, IconButton, Spinner } from "../ui";
@@ -83,6 +83,7 @@ export function ExerciseCard({
   const mode = entry.tracking_mode;
   const prescription = formatTargetLong(entry.target_sets, entry.rep_min, entry.rep_max, mode);
   const timed = isTimed(mode);
+  const cardio = isCardio(mode);
   const done = entry.sets.filter((s) => s.completed_at).length;
   // An extra set beyond the plan can be removed in one tap while it is not confirmed (nothing
   // logged is lost). Any set can still be removed from its own menu (tap the set number).
@@ -133,7 +134,9 @@ export function ExerciseCard({
     const result = validateCompletion(entry, set);
     if ("error" in result) {
       const text =
-        timed && result.error === "reps_required" ? "Enter the seconds you held to confirm this set."
+        cardio && result.error === "reps_required" ? "Enter your time to confirm this set, e.g. 12 for 12 minutes or 12:30."
+        : cardio ? "Check the time and the number from the machine for this set."
+        : timed && result.error === "reps_required" ? "Enter the seconds you held to confirm this set."
         : timed && result.error === "weight_and_reps_required" ? "Enter a weight and the seconds you held to confirm this set."
         : COMPLETE_HINT[result.error];
       const missing: Missing = result.error === "weight_and_reps_required" ? "both" : result.error === "weight_required" ? "weight" : result.error === "reps_required" ? "reps" : null;
@@ -265,8 +268,9 @@ export function ExerciseCard({
         <div className={cx(isUnloaded(mode) ? GRID_REPS_ONLY : GRID_WITH_WEIGHT, "pb-2 text-[14px] font-medium text-muted")} aria-hidden="true">
           <span className="text-center">Set</span>
           <span className="text-center">Previous</span>
+          {cardio ? <span className="text-center">{repColumn(mode)}</span> : null}
           {!isUnloaded(mode) ? <span className="text-center">{weightLabel(mode, unit)}</span> : null}
-          <span className="text-center">{repColumn(mode)}</span>
+          {!cardio ? <span className="text-center">{repColumn(mode)}</span> : null}
           <span className="text-center">Done</span>
         </div>
         <div className="space-y-2">
@@ -317,7 +321,7 @@ export function ExerciseCard({
             </p>
           ) : null}
         </div>
-        {timed && !entry.skipped ? (
+        {timed && !cardio && !entry.skipped ? (
           <HoldTimer
             exerciseName={entry.exercise_name}
             setLabel={currentLabel}
@@ -326,7 +330,12 @@ export function ExerciseCard({
           />
         ) : null}
         {isAddedWeight(mode) ? <p className="mt-2 px-1 text-xs text-faint">+{unit} is load added to your bodyweight. Leave 0 for bodyweight only.</p> : null}
-        {timed ? <p className="mt-2 px-1 text-xs text-faint">Secs is how long you held each set. Use the timer or type it in, then tick to confirm.</p> : null}
+        {cardio ? (
+          <p className="mt-2 px-1 text-xs text-faint">
+            Time is minutes, e.g. 12 or 12:30. {mode === "cardio_distance" ? "Km" : "Cal"} is what the machine shows, if it shows it. For intervals, log each one as a set.
+          </p>
+        ) : null}
+        {timed && !cardio ? <p className="mt-2 px-1 text-xs text-faint">Secs is how long you held each set. Use the timer or type it in, then tick to confirm.</p> : null}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2">

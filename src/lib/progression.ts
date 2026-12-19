@@ -1,6 +1,6 @@
 import type { WeightUnit } from "./units";
 import { formatWeight, formatWeightValue } from "./units";
-import type { PreviousSet, TrackingMode } from "./types";
+import { isCardio, type PreviousSet, type TrackingMode } from "./types";
 
 /**
  * Optional next-session targets using simple double progression.
@@ -145,7 +145,7 @@ export function formatTargetSets(t: Pick<Target, "weightKg" | "reps">, unit: Wei
  */
 export function topOfRangeLastTime(mode: TrackingMode, prescription: Prescription, previousSets: PreviousSet[] | undefined): number | null {
   const { targetSets, repMax } = prescription;
-  if (mode === "bodyweight_reps" || !targetSets || !repMax || !previousSets) return null;
+  if (mode === "bodyweight_reps" || isCardio(mode) || !targetSets || !repMax || !previousSets) return null;
   const working = previousSets.filter((s) => s.set_type === "working").slice(0, targetSets);
   if (working.length < targetSets) return null;
   return working.every((s) => s.reps >= repMax) ? repMax : null;
@@ -167,7 +167,7 @@ export function targetMet(target: Pick<Target, "weightKg" | "reps">, sets: DoneS
 /** Without targets: every planned working set done this session reached the top of the range. */
 export function topOfRangeNow(mode: TrackingMode, prescription: Prescription, sets: DoneSet[]): boolean {
   const { targetSets, repMax } = prescription;
-  if (mode === "bodyweight_reps" || !targetSets || !repMax) return false;
+  if (mode === "bodyweight_reps" || isCardio(mode) || !targetSets || !repMax) return false;
   const done = sets.filter((s) => s.set_type === "working" && s.completed_at && s.reps !== null);
   return done.length >= targetSets && done.slice(0, targetSets).every((s) => (s.reps ?? 0) >= repMax);
 }

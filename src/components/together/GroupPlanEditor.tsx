@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatTarget } from "@/lib/format";
 import { groupExerciseLabel, type GroupExercise } from "@/lib/group";
+import { defaultRange, rangeEditor } from "@/lib/exercises";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
 import { isTimed, type Exercise } from "@/lib/types";
@@ -67,7 +68,7 @@ export function GroupPlanEditor({ groupId, initial }: { groupId: string; initial
           exercise_id: x.id,
           position: start + i,
           target_sets: 3,
-          ...(isTimed(x.tracking_mode) ? { rep_min: 10, rep_max: 20 } : { rep_min: 8, rep_max: 12 }),
+          ...defaultRange(x.tracking_mode),
         })),
       )
       .select("id, exercise_id, position, target_sets, rep_min, rep_max, rest_seconds, notes");
@@ -103,7 +104,7 @@ export function GroupPlanEditor({ groupId, initial }: { groupId: string; initial
                   <span className="min-w-14 text-center text-sm tabular" aria-live="polite">{e.target_sets} {e.target_sets === 1 ? "set" : "sets"}</span>
                   <IconButton label="More sets" disabled={e.target_sets >= 20} onClick={() => patch(e.id, { target_sets: e.target_sets + 1 })}><IconPlus size={16} /></IconButton>
                 </div>
-                <button type="button" onClick={() => setEditing(e)} className="h-11 rounded-2xl bg-surface-2 px-4 text-sm tabular hover:bg-surface-3" aria-label={`${e.name} ${isTimed(e.tracking_mode) ? "hold time" : "rep range"}`}>
+                <button type="button" onClick={() => setEditing(e)} className="h-11 rounded-2xl bg-surface-2 px-4 text-sm tabular hover:bg-surface-3" aria-label={`${e.name} ${isTimed(e.tracking_mode) ? "time" : "rep range"}`}>
                   {formatTarget(null, e.rep_min, e.rep_max, e.tracking_mode) || (isTimed(e.tracking_mode) ? "Set time" : "Set reps")}
                 </button>
               </div>
@@ -138,31 +139,33 @@ export function GroupPlanEditor({ groupId, initial }: { groupId: string; initial
 }
 
 function RepsSheet({ entry, onClose, onSave }: { entry: GroupExercise; onClose: () => void; onSave: (min: number | null, max: number | null) => void }) {
-  const [min, setMin] = useState(entry.rep_min?.toString() ?? "");
-  const [max, setMax] = useState(entry.rep_max?.toString() ?? "");
+  const ed = rangeEditor(entry.tracking_mode);
+  const shown = (n: number | null) => (n === null ? "" : String(Math.max(1, Math.round(n / ed.factor))));
+  const [min, setMin] = useState(shown(entry.rep_min));
+  const [max, setMax] = useState(shown(entry.rep_max));
   const [error, setError] = useState<string | null>(null);
-  const timed = isTimed(entry.tracking_mode);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const rmin = min ? Number(min) : null;
     const rmax = max ? Number(max) : null;
-    const valid = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= (timed ? 3600 : 100));
-    if (!valid(rmin) || !valid(rmax)) return setError(timed ? "Seconds must be whole numbers from 1 to 3600." : "Reps must be whole numbers from 1 to 100.");
+    const stored = (n: number | null) => (n === null ? null : n * ed.factor);
+    const valid = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= ed.max);
+    if (!valid(rmin) || !valid(rmax)) return setError(ed.error);
     if (rmin !== null && rmax !== null && rmin > rmax) return setError("The minimum cannot exceed the maximum.");
-    onSave(rmin, rmax);
+    onSave(stored(rmin), stored(rmax));
   }
 
   return (
     <Sheet open onClose={onClose} title={groupExerciseLabel(entry)}>
       <form onSubmit={submit} className="space-y-4 pb-2">
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-muted">{timed ? "Hold time (seconds)" : "Rep range"}</legend>
+          <legend className="mb-1.5 text-sm font-medium text-muted">{ed.legend}</legend>
           <div className="flex items-center gap-3">
-            <Input aria-label={timed ? "Minimum seconds" : "Minimum reps"} inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ""))} placeholder={timed ? "10" : "8"} className="text-center" />
+            <Input aria-label={`Minimum ${ed.what}`} inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ""))} placeholder={ed.placeholders[0]} className="text-center" />
             <span className="text-muted">to</span>
-            <Input aria-label={timed ? "Maximum seconds" : "Maximum reps"} inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} placeholder={timed ? "20" : "12"} className="text-center" />
-            {timed ? <span className="text-muted">s</span> : null}
+            <Input aria-label={`Maximum ${ed.what}`} inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} placeholder={ed.placeholders[1]} className="text-center" />
+            {ed.unit ? <span className="text-muted">{ed.unit}</span> : null}
           </div>
         </fieldset>
         <ErrorNote>{error}</ErrorNote>
