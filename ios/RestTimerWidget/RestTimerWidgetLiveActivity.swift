@@ -102,8 +102,10 @@ private struct LockScreenView: View {
             HStack(alignment: .center) {
                 if context.isStale {
                     Text("Next set 💪")
-                        .font(.system(size: 40, weight: .heavy))
+                        .font(.system(size: 34, weight: .heavy))
                         .foregroundColor(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 } else {
                     countdown(context.state)
                         .font(.system(size: 44, weight: .heavy).monospacedDigit())
