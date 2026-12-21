@@ -25,6 +25,7 @@ import { adjustTimer, clockNow, startTimer } from "@/lib/timer";
 import { estimateActiveKcal, healthWorkoutWindow } from "@/lib/health";
 import { bodyKgRaw, caloriesEnabled, saveWorkoutToHealth } from "@/lib/native-health";
 import { cancelFinishReminder, cancelRestAlert, finishReminderAt, restAlertAt, scheduleFinishReminder, scheduleRestAlert } from "@/lib/native-alerts";
+import { endRestActivity, restActivityState, showRestActivity } from "@/lib/native-rest-activity";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { loadTargets } from "@/lib/targets";
 import { friendlyError } from "@/lib/supabase/errors";
@@ -266,6 +267,7 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
       }
       sync?.stop();
       void cancelRestAlert();
+      void endRestActivity();
       void cancelFinishReminder();
       // In the iOS app, when turned on in Profile: save it to Apple Health as strength training.
       const healthWindow = healthWorkoutWindow(recordRef.current.doc);
@@ -297,6 +299,7 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
     }
     engine.current?.stop();
     void cancelRestAlert();
+    void endRestActivity();
     void cancelFinishReminder();
     removeRecord(window.localStorage, userId, doc.id);
     router.replace(savedForGym ? `/train?ready=${encodeURIComponent(doc.template_name)}` : "/train");
@@ -317,6 +320,15 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
     if (restAt) void scheduleRestAlert(restAt, doc.template_name);
     else void cancelRestAlert();
   }, [restAt, doc.template_name]);
+
+  // In the iOS app (1.4+), the rest countdown on the lock screen and in the Dynamic Island.
+  const live = restActivityState(record.rest, closed, doc);
+  const liveKey = live ? `${live.startedAt}|${live.endsAt}|${live.workoutName}|${live.next}` : "";
+  useEffect(() => {
+    const state = liveKey ? restActivityState(recordRef.current.rest, false, recordRef.current.doc) : null;
+    if (state) void showRestActivity(state);
+    else void endRestActivity();
+  }, [liveKey, recordRef]);
 
   // In the iOS app, "Forgot to tap Finish?" two hours after the last ticked set.
   const finishAt = finishReminderAt(doc.exercises, closed);
