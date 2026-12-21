@@ -23,6 +23,8 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<!-- Apple Health: Setmodo only saves finished workouts (write-only); it never reads Health data. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Setmodo saves your finished workouts to Apple Health as strength training, with estimated calories if you choose, so they count towards your Activity rings.</string>
 	<key>NSHealthShareUsageDescription</key>

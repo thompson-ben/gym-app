@@ -446,6 +446,8 @@ npx cap sync ios       # copies native-shell/ and the config into the Xcode proj
 npx cap open ios       # opens Xcode
 ```
 
+The rest countdown on the lock screen (iOS 1.4+) is a Live Activity: the `RestActivity` plugin in `ios/App/App/SceneDelegate.swift` and a `RestTimerWidget` Widget Extension target whose code lives in `ios/RestTimerWidget/` (setup steps in `docs/releases/ios-1.4.md`).
+
 In Xcode: select the **App** target → **Signing & Capabilities** → choose your team (automatic signing registers the bundle ID), then run on a simulator or a connected iPhone. For TestFlight: **Product → Archive → Distribute App → App Store Connect**.
 
 ## Known limitations (V1)
