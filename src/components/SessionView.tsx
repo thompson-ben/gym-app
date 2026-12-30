@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { removeSet, toPayload, updateSet } from "@/lib/session/doc";
 import { cardioUnit, formatClock, formatDate, formatKg, formatMinutes, formatSet, formatTarget, repUnit, weightLabel } from "@/lib/format";
+import { canBeLighter, looksLighter } from "@/lib/lighter";
 import { formatTargetSets } from "@/lib/progression";
 import type { PersonalRecord } from "@/lib/records";
 import { shareCard } from "@/lib/share-card";
@@ -75,6 +76,20 @@ export function SessionView({
   const targets = doc.exercises
     .map((e) => ({ e, t: insights.nextTargets[e.id] }))
     .filter((x): x is { e: (typeof doc.exercises)[number]; t: NonNullable<typeof x.t> & { target: NonNullable<NonNullable<typeof x.t>["target"]> } } => Boolean(x.t?.target));
+
+  const [lighterBusy, setLighterBusy] = useState<string | null>(null);
+  /** Lighter on purpose (migration 51): its next target and "last time" then skip this workout. */
+  async function markLighter(exId: string, lighter: boolean) {
+    setLighterBusy(exId);
+    setError(null);
+    const { error } = await supabaseBrowser().rpc("set_lighter_on_purpose", { p_session_exercise_id: exId, p_lighter: lighter });
+    setLighterBusy(null);
+    if (error) {
+      setError(friendlyError(error, "Couldn’t save the lighter day. Check your connection and try again."));
+      return;
+    }
+    router.refresh();
+  }
 
   async function changeDate(iso: string): Promise<string | null> {
     const { data, error } = await supabaseBrowser().rpc("set_session_date", { p_session_id: doc.id, p_performed_at: iso });
@@ -242,6 +257,26 @@ export function SessionView({
               </div>
               {!editing && insights.byExercise[ex.exercise_id]?.change && ex.sets.some((x) => x.set_type === "working") ? (
                 <p className="mt-0.5 text-sm text-muted">vs last time: {insights.byExercise[ex.exercise_id]!.change}</p>
+              ) : null}
+              {!editing && canBeLighter(ex.tracking_mode) && ex.sets.some((x) => x.set_type === "working") ? (
+                ex.lighter_on_purpose ? (
+                  <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm">
+                    <p>
+                      <span className="font-medium">Lighter on purpose</span>
+                      <span className="text-muted"> · won’t change your next target</span>
+                    </p>
+                    <button type="button" className="shrink-0 text-muted underline underline-offset-4 disabled:opacity-50" disabled={lighterBusy === ex.id} onClick={() => void markLighter(ex.id, false)}>
+                      Undo
+                    </button>
+                  </div>
+                ) : looksLighter(ex.tracking_mode, ex.sets, insights.byExercise[ex.exercise_id]?.previousSets) ? (
+                  <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm">
+                    <p className="text-muted">Lighter than last time. On purpose?</p>
+                    <Button size="sm" variant="secondary" className="shrink-0" busy={lighterBusy === ex.id} onClick={() => void markLighter(ex.id, true)}>
+                      Yes, lighter day
+                    </Button>
+                  </div>
+                ) : null
               ) : null}
               {ex.notes ? <p className="mt-1 text-sm text-muted italic">{ex.notes}</p> : null}
               {ex.sets.length === 0 ? (

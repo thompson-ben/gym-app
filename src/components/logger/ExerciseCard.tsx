@@ -10,6 +10,7 @@ import { formatTargetSets, targetMet, topOfRangeLastTime, topOfRangeNow } from "
 import type { TargetInfo } from "@/lib/targets";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { startingHint } from "@/lib/first-time";
+import { looksLighter, topWorkingWeight } from "@/lib/lighter";
 import { isAddedWeight, isCardio, isTimed, isUnloaded, type PreviousPerformance, type SessionExercise, type SessionSet, type SetType } from "@/lib/types";
 import { IconArrowUpRight, IconChevronDown, IconHistory, IconMinus, IconMore, IconPlus, IconSwap } from "../icons";
 import { cx } from "../styles";
@@ -40,6 +41,7 @@ export function ExerciseCard({
   onOpenMenu,
   onOpenSetMenu,
   onUnskip,
+  onToggleLighter,
   target,
   targetHidden,
   onHideTarget,
@@ -73,6 +75,8 @@ export function ExerciseCard({
   onOpenMenu: () => void;
   onOpenSetMenu: (set: SessionSet, ordinal: string) => void;
   onUnskip: () => void;
+  /** Flags or unflags this exercise as lighter on purpose; absent in the demo. */
+  onToggleLighter?: (lighter: boolean) => void;
 }) {
   const [hint, setHint] = useState<{ setId: string; text: string; missing: Missing } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -114,6 +118,10 @@ export function ExerciseCard({
   }, [celebrating]);
   let workingIndex = 0;
   let warmupIndex = 0;
+  const lighter = Boolean(entry.lighter_on_purpose);
+  const suggestLighter = !lighter && !demo && Boolean(onToggleLighter) && looksLighter(mode, entry.sets, previous?.sets);
+  const lighterDay = previous?.lighter ?? null;
+  const lighterTop = lighterDay ? topWorkingWeight(lighterDay.sets) : null;
 
   async function toggleHistory() {
     const next = !historyOpen;
@@ -209,6 +217,33 @@ export function ExerciseCard({
           </IconButton>
         ) : null}
       </header>
+
+      {lighterDay && !demo ? (
+        <p className="mx-1 mt-2 text-sm text-muted">
+          {lighterDay.only
+            ? `Last time (${formatShortDate(lighterDay.completed_at, timeZone)}) was a lighter day on purpose.`
+            : `${formatShortDate(lighterDay.completed_at, timeZone)} was a lighter day${lighterTop !== null ? ` (${formatWeight(lighterTop, unit)})` : ""}, so this shows your usual numbers.`}
+        </p>
+      ) : null}
+
+      {lighter && onToggleLighter ? (
+        <div className="mx-1 mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm">
+          <p>
+            <span className="font-medium">Lighter on purpose</span>
+            <span className="text-muted"> · won’t change your next target</span>
+          </p>
+          <button type="button" className="shrink-0 text-muted underline underline-offset-4" onClick={() => onToggleLighter(false)}>
+            Undo
+          </button>
+        </div>
+      ) : suggestLighter && onToggleLighter ? (
+        <div className="mx-1 mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm">
+          <p className="text-muted">Lighter than last time. On purpose?</p>
+          <Button size="sm" variant="secondary" className="shrink-0" onClick={() => onToggleLighter(true)}>
+            Yes, lighter day
+          </Button>
+        </div>
+      ) : null}
 
       {readyReps ? (
         <div className="mx-1 mt-3 rounded-xl border border-accent-text/40 bg-accent-soft px-3 py-2.5 text-sm">
