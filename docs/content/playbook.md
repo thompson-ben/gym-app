@@ -428,3 +428,22 @@ Views from the Instagram grid and trial reels on 2 Dec. Older posts have had lon
 ### Weekly numbers
 Every Sunday Ben sends screenshots of the grid and trial reels (view counts). Add them to this table, and update the rules above when a pattern changes.
 
+
+## 13. Competitors and positioning (30 Dec 2026) — read before every set
+
+Other gym apps are now running Instagram ads at the same people. Seen on 30 Dec:
+
+| App | Their pitch | Our answer |
+|---|---|---|
+| Kenso | Training log and food diary in one; dark, premium; "5.0 ★" from 2 reviews | Setmodo is the simple one: open it, see last time, beat it |
+| SetSync | "100% free · iOS + Android"; busy screens | Don't compete on free. Compete on value: it **tells you when to add weight** |
+| Gymaroo | "Still logging your workouts in your notes app?" with a cartoon phone | Same angle as our Notes-app hook, so it's no longer ours alone |
+
+### Rules from this
+1. **Lead with what only Setmodo does.** "Target hit → add weight" and last time's numbers beside every set. Plain "log your workouts" or "track your progress" is what everyone says, so never make it the hook.
+2. **Use Ben.** The competitors are faceless companies. "Made by one lifter in Norfolk who reads every message" and Ben on camera are things they can't copy. Keep the weekly Thursday founder post, and use the line in captions about once a week.
+3. **Excuses stays the main ad.** Use the Notes-app idea less in ads now that Gymaroo uses it. It's fine occasionally in organic posts, but always show the real app as the fix (they show only the problem).
+4. **Never name, show or knock a competitor** in posts or ads. It gives them free publicity.
+5. **Android:** say "iPhone app, plus it works in any browser, including Android". Never claim an Android app.
+6. **Price:** never "free forever". Say "14 days free, no card needed". If price comes up: £3.99 a month or £30 a year, with a 14-day money-back guarantee on website payments.
+7. **Ratings:** from iOS 1.4 the app asks for an App Store rating after the 5th finished workout (PR #99). Once ratings exist, a real "★ 4.x on the App Store" is allowed on covers and ads, but only the real figure, checked on the day.
