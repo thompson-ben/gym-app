@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { decodeTouch } from "@/lib/attribution";
 import { NEW_OAUTH_COOKIE } from "@/lib/auth-providers";
 import { isNativeApp } from "@/lib/native";
-import { pixelEvent } from "@/lib/pixel";
+import { pixelSignUp } from "@/lib/pixel";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearTouchCookie, getTouchCookie } from "@/lib/track";
 
@@ -19,7 +19,7 @@ export function AttributionSync() {
   useEffect(() => {
     if (document.cookie.split("; ").includes(`${NEW_OAUTH_COOKIE}=1`)) {
       document.cookie = `${NEW_OAUTH_COOKIE}=; path=/; max-age=0; samesite=lax`;
-      pixelEvent("CompleteRegistration");
+      pixelSignUp();
     }
     notePlatform();
     const touch = decodeTouch(getTouchCookie());

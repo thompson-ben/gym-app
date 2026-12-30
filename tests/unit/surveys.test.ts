@@ -6,12 +6,19 @@ import { SURVEYS, answerLabel, isSurveyAnswer, needsDetail, surveyFor } from "@/
 describe("one-question surveys", () => {
   it("picks one question per screen, the trial-ended question first on Train", () => {
     expect(surveyFor("train", ["heard_from", "trial_exit"])).toBe("trial_exit");
-    expect(surveyFor("train", ["heard_from", "trial_pulse"])).toBe("heard_from");
+    expect(surveyFor("train", ["heard_from", "trial_pulse"], true)).toBe("heard_from");
     expect(surveyFor("train", ["trial_pulse"])).toBeNull();
     expect(surveyFor("finished", ["heard_from", "trial_pulse"])).toBe("trial_pulse");
     expect(surveyFor("finished", ["heard_from"])).toBeNull();
     expect(surveyFor("ended", ["trial_exit"])).toBe("trial_exit");
     expect(surveyFor("ended", [])).toBeNull();
+  });
+
+  it("holds “How did you hear about Setmodo?” until the first finished workout", () => {
+    expect(surveyFor("train", ["heard_from"])).toBeNull();
+    expect(surveyFor("train", ["heard_from"], false)).toBeNull();
+    expect(surveyFor("train", ["heard_from"], true)).toBe("heard_from");
+    expect(surveyFor("train", ["first_blocker", "heard_from"], false)).toBe("first_blocker");
   });
 
   it("asks for words only where they help", () => {

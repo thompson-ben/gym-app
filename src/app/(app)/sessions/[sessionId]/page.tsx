@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SessionView, type SessionInsights } from "@/components/SessionView";
+import { FirstWorkoutPixel } from "@/components/FirstWorkoutPixel";
 import { ReviewRequest } from "@/components/ReviewRequest";
 import { SurveyCard } from "@/components/SurveyCard";
 import { TrialNudge } from "@/components/billing/TrialNudge";
@@ -49,6 +50,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   const askForReview = justFinished && !survey && typeof insights.completedWorkouts === "number" && (await isNativeRequest());
   return (
     <>
+      {justFinished && insights.firstWorkout ? <FirstWorkoutPixel /> : null}
       {askForReview ? <ReviewRequest completed={insights.completedWorkouts as number} /> : null}
       <SessionView
       doc={doc}

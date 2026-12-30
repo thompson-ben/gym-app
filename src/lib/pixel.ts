@@ -69,7 +69,7 @@ function load(): boolean {
   return true;
 }
 
-type PixelEventName = "PageView" | "CompleteRegistration" | "Subscribe" | "ViewContent" | "Lead";
+type PixelEventName = "PageView" | "CompleteRegistration" | "StartTrial" | "Subscribe" | "ViewContent" | "Lead";
 
 /** Sends a standard event, only with consent. */
 export function pixelEvent(name: PixelEventName, params?: Record<string, unknown>) {
@@ -94,4 +94,28 @@ export function pixelStep(step: "demo_start" | "signup_started") {
   }
   if (step === "demo_start") pixelEvent("ViewContent", { content_name: "try_a_workout" });
   else pixelEvent("Lead", { content_name: "sign_up_form" });
+}
+
+/**
+ * A new account: every sign-up starts the 14-day free trial, so it is both a registration and a
+ * trial start (Meta's StartTrial, for audiences and optimising ads on trials).
+ */
+export function pixelSignUp() {
+  pixelEvent("CompleteRegistration");
+  pixelEvent("StartTrial", { value: 0, currency: "GBP", predicted_ltv: 30 });
+}
+
+/**
+ * The first finished workout (activation): a custom event, FirstWorkout, to use as a custom
+ * conversion and retargeting audience in Meta. Once per browser, only with consent.
+ */
+export function pixelFirstWorkout() {
+  if (readConsent() !== "granted" || !load()) return;
+  try {
+    if (window.localStorage.getItem("nl_px_first_workout")) return;
+    window.localStorage.setItem("nl_px_first_workout", "1");
+  } catch {
+    /* storage unavailable: send it anyway */
+  }
+  window.fbq!("trackCustom", "FirstWorkout");
 }

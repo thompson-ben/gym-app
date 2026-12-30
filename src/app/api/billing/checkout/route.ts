@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { MEMBERSHIP_COLUMNS, membershipState, type MembershipRow } from "@/lib/billing/membership";
 import { PLANS, isPlanId } from "@/lib/billing/plans";
-import { stripeTrialEnd } from "@/lib/billing/charge";
+import { deferredChargeAt, stripeTrialEnd } from "@/lib/billing/charge";
 import { billingSecret, stripeClient } from "@/lib/billing/server";
 import { supabaseAnon } from "@/lib/supabase/anon";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -43,6 +43,9 @@ export async function POST(request: Request) {
     if (!price) return fail("That plan isn’t available right now.", 503);
 
     const origin = new URL(request.url).origin;
+    // Stripe shows "£0.00 due today" for a deferred first payment; say plainly what happens.
+    const deferTo = deferredChargeAt(state);
+    const when = deferTo ? new Date(deferTo).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" }) : null;
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer,
@@ -52,6 +55,9 @@ export async function POST(request: Request) {
       // subscribing early never costs them their free days.
       subscription_data: { metadata: { user_id: userId }, trial_end: stripeTrialEnd(state) },
       allow_promotion_codes: true,
+      ...(when
+        ? { custom_text: { submit: { message: `Nothing is taken today. Your first payment of ${PLANS[body.plan].price} is on ${when}, when your free trial ends. Cancel before then and you pay nothing.` } } }
+        : {}),
       success_url: `${origin}/upgrade/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/upgrade?plan=${body.plan}`,
     });

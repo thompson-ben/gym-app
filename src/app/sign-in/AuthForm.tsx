@@ -12,7 +12,7 @@ import { CONFIRM_MIN_GAP_MS, confirmAttemptResult, confirmRetryDelay, type Confi
 import { PLANS } from "@/lib/billing/plans";
 import { isNativeApp } from "@/lib/native";
 import { nativeAppleSignIn } from "@/lib/native-apple";
-import { pixelEvent, pixelStep } from "@/lib/pixel";
+import { pixelSignUp, pixelStep } from "@/lib/pixel";
 import { trackSignupStep, trackSignupView } from "@/lib/track";
 
 type Mode = "sign-in" | "sign-up";
@@ -249,7 +249,7 @@ export function AuthForm({
           if (signInError.message === "Email not confirmed") setUnconfirmed(true);
           return;
         }
-        pixelEvent("CompleteRegistration");
+        pixelSignUp();
         if (data.session) {
           router.replace(next);
           router.refresh();

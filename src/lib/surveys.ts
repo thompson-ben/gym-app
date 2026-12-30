@@ -85,9 +85,14 @@ export function isSurveyAnswer(question: SurveyQuestion, answer: string) {
   return answer === "skipped" || SURVEYS[question].options.some((o) => o.value === answer);
 }
 
-/** The one question a screen shows, from what the database says is due. */
-export function surveyFor(screen: "train" | "finished" | "ended", due: readonly string[]): SurveyQuestion | null {
-  const want: SurveyQuestion[] = screen === "train" ? ["trial_exit", "first_blocker", "heard_from"] : screen === "finished" ? ["trial_pulse"] : ["trial_exit"];
+/**
+ * The one question a screen shows, from what the database says is due. "How did you hear
+ * about Setmodo?" waits until they've finished a workout: before that, the Train screen's one
+ * job is getting them to start one. trained: they have a completed workout (Train only).
+ */
+export function surveyFor(screen: "train" | "finished" | "ended", due: readonly string[], trained = false): SurveyQuestion | null {
+  const want: SurveyQuestion[] =
+    screen === "train" ? ["trial_exit", "first_blocker", ...(trained ? (["heard_from"] as const) : [])] : screen === "finished" ? ["trial_pulse"] : ["trial_exit"];
   return want.find((q) => due.includes(q)) ?? null;
 }
 
