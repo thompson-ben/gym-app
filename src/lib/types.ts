@@ -47,6 +47,8 @@ export type SessionExercise = {
   skipped: boolean;
   /** Done back to back with the next exercise (a superset); migration 29. */
   superset_next?: boolean;
+  /** Done lighter on purpose: never the basis for targets or "last time" (migration 51). */
+  lighter_on_purpose?: boolean;
   sets: SessionSet[];
 };
 
@@ -78,6 +80,11 @@ export type PreviousPerformance = {
   template_name: string;
   split_name: string | null;
   sets: PreviousSet[];
+  /**
+   * A newer performance flagged lighter on purpose (migration 51), skipped above in favour of
+   * the most recent normal one. only: there's no normal one yet, so the sets above are it.
+   */
+  lighter?: { session_id: string; completed_at: string; template_name: string; sets: PreviousSet[]; only: boolean } | null;
 };
 
 export type PreviousMap = Record<string, PreviousPerformance | undefined>;

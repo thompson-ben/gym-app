@@ -171,6 +171,11 @@ export function setSkipped(doc: SessionDoc, exId: string, skipped: boolean): Ses
   }));
 }
 
+/** Flags (or unflags) an exercise as done lighter on purpose; saved by set_lighter_on_purpose. */
+export function setLighterOnPurpose(doc: SessionDoc, exId: string, lighter: boolean): SessionDoc {
+  return mapExercise(doc, exId, (ex) => ({ ...ex, lighter_on_purpose: lighter }));
+}
+
 export function setExerciseNotes(doc: SessionDoc, exId: string, notes: string): SessionDoc {
   return mapExercise(doc, exId, (ex) => ({ ...ex, notes }));
 }

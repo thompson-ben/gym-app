@@ -12,6 +12,7 @@ import {
   removeExercise,
   removeSet,
   setExerciseNotes,
+  setLighterOnPurpose,
   setSetType,
   setSkipped,
   substituteExercise,
@@ -29,6 +30,7 @@ import { endRestActivity, restActivityState, showRestActivity } from "@/lib/nati
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { loadTargets } from "@/lib/targets";
 import { friendlyError } from "@/lib/supabase/errors";
+import { canBeLighter } from "@/lib/lighter";
 import { isCardio, type Exercise, type PreviousPerformance, type SessionSet } from "@/lib/types";
 import { ExercisePicker } from "../ExercisePicker";
 import { cancelNextWorkoutReminder } from "@/lib/native-reminders";
@@ -202,10 +204,24 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
         onHideTarget={() => patch({ hiddenTargets: [...(recordRef.current.hiddenTargets ?? []), entry.id] })}
         onUseTarget={(kg) => edit((d) => applyTargetWeight(d, entry.id, kg))}
         onSwap={() => setPicker({ mode: "substitute", entryId: entry.id })}
+        onToggleLighter={(v) => void setLighter(entry.id, v)}
         unit={unit}
         onSetupTargets={entry.template_exercise_id && entry.tracking_mode === "weight_reps" ? () => setTargetsFor(entry.id) : undefined}
       />
     );
+  }
+
+  /** Lighter on purpose (migration 51): shown at once, saved straight to the server. */
+  async function setLighter(exId: string, lighter: boolean) {
+    setActionError(null);
+    edit((d) => setLighterOnPurpose(d, exId, lighter));
+    // A new exercise must reach the server before it can be flagged.
+    await engine.current?.flush();
+    const { error } = await supabaseBrowser().rpc("set_lighter_on_purpose", { p_session_exercise_id: exId, p_lighter: lighter });
+    if (error) {
+      edit((d) => setLighterOnPurpose(d, exId, !lighter));
+      setActionError("Couldn’t save the lighter day. Check your connection and try again.");
+    }
   }
 
   async function setAutoRest(value: boolean) {
@@ -520,6 +536,13 @@ export default function Logger({ userId, initial, timeZone }: { userId: string; 
               { label: "Substitute exercise", hint: "For this session only", onClick: () => setPicker({ mode: "substitute", entryId: menuEntry.id }) },
               ...(menuEntry.template_exercise_id && menuEntry.tracking_mode === "weight_reps"
                 ? [{ label: "Next-session targets", hint: record.targets?.[menuEntry.id] ? "On · change increment or turn off" : "Suggest a weight and reps to aim for", onClick: () => setTargetsFor(menuEntry.id) }]
+                : []),
+              ...(canBeLighter(menuEntry.tracking_mode)
+                ? [
+                    menuEntry.lighter_on_purpose
+                      ? { label: "Not a lighter day", hint: "Counts towards your next target again", onClick: () => void setLighter(menuEntry.id, false) }
+                      : { label: "Lighter on purpose", hint: "Won’t change your next target or “last time”", onClick: () => void setLighter(menuEntry.id, true) },
+                  ]
                 : []),
               menuEntry.skipped
                 ? { label: "Unskip exercise", onClick: () => edit((d) => setSkipped(d, menuEntry.id, false)) }
