@@ -78,7 +78,7 @@ export function PlanPicker({
       {available && chargeNote ? <p className="mt-4 text-center font-medium">{chargeNote}</p> : null}
       <ErrorNote>{error}</ErrorNote>
       <Button variant="primary" size="lg" className="mt-4 w-full" busy={busy} disabled={!available} onClick={checkout}>
-        {deferred ? "Add card · £0.00 today" : "Continue to secure payment"}
+        {deferred ? `Choose ${PLANS[plan].label} · pay when your trial ends` : "Continue to secure payment"}
       </Button>
       {available ? (
         <p className="mt-4 flex items-start justify-center gap-2 text-sm">

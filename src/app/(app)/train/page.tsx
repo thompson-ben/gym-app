@@ -68,12 +68,17 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   ]);
   const membershipNow = membershipState((membership.data as MembershipRow) ?? null);
   // Trial members who haven't earned their referral days yet see an invite nudge (migration 18).
-  // One question at most: why a trial ended unpaid, or where a new account heard about us
-  // (migration 19; before it the list is empty).
+  // One question at most: why a trial ended unpaid, or where a new account heard about us, once
+  // they've finished a workout (migration 19; before it the list is empty).
   const [invite, survey, askDays, planned] = await Promise.all([
     membershipNow.kind === "trial" &&
       supabase.rpc("my_referral_status").then(({ data, error }) => !error && !(data as { rewarded_at?: string | null } | null)?.rewarded_at),
-    supabase.rpc("my_survey_prompts").then(({ data, error }) => (error ? null : surveyFor("train", (data as string[] | null) ?? []))),
+    Promise.all([
+      supabase.rpc("my_survey_prompts"),
+      supabase.from("workout_sessions").select("id", { count: "exact", head: true }).eq("status", "completed"),
+    ]).then(([prompts, trained]) =>
+      prompts.error ? null : surveyFor("train", (prompts.data as string[] | null) ?? [], !trained.error && (trained.count ?? 0) > 0),
+    ),
     // Training days, asked once (migration 26; before it the column is missing and nothing is asked).
     supabase.from("profiles").select("training_days").eq("id", userId).maybeSingle()
       .then(({ data, error }) => !error && data !== null && (data as { training_days: number[] | null }).training_days === null),
