@@ -5,7 +5,7 @@
 **How it's built:**
 - The site (PR merged first) starts, moves and ends it: `src/lib/native-rest-activity.ts`, called from the logger. App builds before 1.4 ignore it.
 - The app: the `RestActivity` plugin in `ios/App/App/SceneDelegate.swift`, plus `NSSupportsLiveActivities` in `Info.plist` (already in the repo).
-- **Also in 1.4: the App Store rating prompt.** The `AppReview` plugin (same file) shows Apple's own rating sheet. The site asks for it a moment after a finished workout, from the 5th one, then again only after 30 more workouts and 120 days (`src/lib/native-review.ts`). iOS decides whether it appears (at most 3 times a year), and it never appears in test builds run from Xcode on your own iPhone, except as a grey "test" sheet. No extra Xcode setup: StoreKit is built into iOS.
+- **Also in 1.4: the App Store rating prompt.** The `AppReview` plugin (same file) shows Apple's own rating sheet. The site asks for it a moment after a finished workout, from the 5th one, then again only after 30 more workouts and 120 days (`src/lib/native-review.ts`). iOS decides whether it appears (at most 3 times a year). When you run the app from Xcode it always appears, but tapping Submit does nothing; in TestFlight it never appears. To test it, finish 5 workouts on a test account. No extra Xcode setup: StoreKit is built into iOS.
 - The lock-screen design: a **Widget Extension** target called `RestTimerWidget`. Its code is kept in `ios/RestTimerWidget/` and copied into the target by `ios/RestTimerWidget/install.sh`.
 
 ## Steps on the Mac (about 15 minutes)
