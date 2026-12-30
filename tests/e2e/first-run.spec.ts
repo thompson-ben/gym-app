@@ -83,15 +83,18 @@ test("skipping the training-days question doesn't ask again", async ({ page }) =
   await expect(page.getByRole("region", { name: "Which days do you train?" })).toHaveCount(0);
 });
 
-test("before a first workout, Train offers to log the last session and to have Ben set the split up", async ({ page }) => {
+test("before a first workout, Train offers to paste from Notes, log the last session and have Ben set the split up", async ({ page }) => {
   const user = await newUser("first-session-help");
   await seedSplit(user, "Upper / Lower", "Upper A", ["dip"]);
   await signIn(page, user);
-  const card = page.getByRole("region", { name: "Trained recently?" });
+  const card = page.getByRole("region", { name: "Logging in Notes?" });
   await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Paste from Notes" }).click();
+  await expect(page.getByRole("dialog", { name: "Paste from Notes" })).toBeVisible();
+  await page.keyboard.press("Escape");
   const help = page.getByRole("link", { name: "Send my programme" });
   await expect(help).toHaveAttribute("href", /^mailto:.+\?subject=Set%20up%20my%20Setmodo%20split&body=/);
-  await card.getByRole("button", { name: "Log my last session" }).click();
+  await card.getByRole("button", { name: "Or log your last session from memory" }).click();
   // The existing past-workout flow: pick when it was performed.
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect.poll(async () =>

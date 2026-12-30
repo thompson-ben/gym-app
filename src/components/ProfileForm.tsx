@@ -15,7 +15,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
 import { isWeightUnit, type WeightUnit } from "@/lib/units";
 import { ExportLink } from "./ExportLink";
-import { ImportHistoryRow } from "./ImportHistory";
+import { ImportHistoryRow, NotesImportRow } from "./ImportHistory";
 import { APPLE_SUBSCRIPTIONS_URL, ManageSubscription } from "./billing/ManageSubscription";
 import { InviteCard } from "./billing/InviteCard";
 import { FeedbackRow } from "./FeedbackButton";
@@ -360,6 +360,7 @@ export function ProfileForm({
             </span>
             <IconChevronRight className="shrink-0 text-faint" />
           </ExportLink>
+          <NotesImportRow unit={unit} />
           <ImportHistoryRow unit={unit} />
           <button
             type="button"

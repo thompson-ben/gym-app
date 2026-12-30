@@ -22,7 +22,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { formatDate, formatElapsed, formatShortDate } from "@/lib/format";
 import { suggestNextWorkout, type NextWorkout } from "@/lib/next-workout";
 import { surveyFor } from "@/lib/surveys";
-import { requireUser, viewerTimeZone } from "@/lib/supabase/server";
+import { requireUser, viewerTimeZone, viewerUnit } from "@/lib/supabase/server";
 import { DEMO_COOKIE, cameFromDemo } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "Train" };
@@ -75,7 +75,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
       supabase.rpc("my_referral_status").then(({ data, error }) => !error && !(data as { rewarded_at?: string | null } | null)?.rewarded_at),
     Promise.all([
       supabase.rpc("my_survey_prompts"),
-      supabase.from("workout_sessions").select("id", { count: "exact", head: true }).eq("status", "completed"),
+      supabase.from("workout_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").is("import_key", null),
     ]).then(([prompts, trained]) =>
       prompts.error ? null : surveyFor("train", (prompts.data as string[] | null) ?? [], !trained.error && (trained.count ?? 0) > 0),
     ),
@@ -232,7 +232,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
           ) : null}
 
           {firstTime ? (
-            firstTimeExtra ?? (!open && startable.length ? <LogLastSessionCard workouts={startable} className="mt-4" /> : null)
+            firstTimeExtra ?? (!open && startable.length ? <LogLastSessionCard workouts={startable} unit={await viewerUnit()} className="mt-4" /> : null)
           ) : (
             <PageTip id="train" title="Your training home" className="mt-4">
               <p>Suggested next is the workout in your active split that you did longest ago.</p>

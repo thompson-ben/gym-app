@@ -85,7 +85,8 @@ async function insightsFor(supabase: Awaited<ReturnType<typeof requireUser>>["su
   const performed = [...new Map(doc.exercises.filter((e) => e.sets.some((s) => s.set_type === "working")).map((e) => [e.exercise_id, e])).values()];
   const [histories, others, targets] = await Promise.all([
     Promise.all(performed.map((e) => supabase.rpc("exercise_history", { p_exercise_id: e.exercise_id }))),
-    supabase.from("workout_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").neq("id", doc.id),
+    // Imported workouts (Strong, Hevy, Notes) don't count: "first workout" means the first trained here.
+    supabase.from("workout_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").is("import_key", null).neq("id", doc.id),
     loadTargets(
       supabase,
       doc.exercises.map((e) => ({ key: e.id, exerciseId: e.exercise_id, entryId: e.template_exercise_id, mode: e.tracking_mode, targetSets: e.target_sets, repMin: e.rep_min, repMax: e.rep_max })),
