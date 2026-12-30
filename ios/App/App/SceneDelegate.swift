@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import HealthKit
 import ActivityKit
+import StoreKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -31,6 +32,7 @@ class SetmodoViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(HealthWorkoutsPlugin())
         bridge?.registerPluginInstance(RestActivityPlugin())
+        bridge?.registerPluginInstance(AppReviewPlugin())
     }
 }
 
@@ -208,6 +210,35 @@ public class RestActivityPlugin: CAPPlugin, CAPBridgedPlugin {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
             call.resolve()
+        }
+    }
+}
+
+/// Apple's own "Enjoying Setmodo?" App Store rating sheet, from app 1.4. The site decides when to
+/// ask (after a finished workout, from the 5th one: src/lib/native-review.ts); iOS decides whether
+/// the sheet actually appears and shows it at most 3 times a year.
+@objc(AppReviewPlugin)
+public class AppReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppReviewPlugin"
+    public let jsName = "AppReview"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func request(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let scene = UIApplication.shared.connectedScenes
+                .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene
+            else {
+                call.resolve(["requested": false])
+                return
+            }
+            if #available(iOS 16.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve(["requested": true])
         }
     }
 }
