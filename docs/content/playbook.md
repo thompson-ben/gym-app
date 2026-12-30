@@ -465,5 +465,5 @@ Other gym apps are now running Instagram ads at the same people. Seen on 30 Dec:
    - "3 things my Notes app never told me";
    - scrolling a messy Notes log;
    - the share card's "Next session" section as proof.
-5. **Thursday founder demo:** Ben on camera logging a real session (script: `founder-demo-31-dec.md`). When he sends clips, they become the 9:30am reel and the day's set is built around them.
+5. **Thursday founder demo:** Ben on camera logging a real session (script: `docs/content/founder-demo-31-dec.md`). When he sends clips, they become the 9:30am reel and the day's set is built around them.
 6. **Stories:** at least one story question a week aimed at the target group, e.g. "Where do you log your workouts? Notes / paper / an app / I don't".
