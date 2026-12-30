@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SessionView, type SessionInsights } from "@/components/SessionView";
+import { ReviewRequest } from "@/components/ReviewRequest";
 import { SurveyCard } from "@/components/SurveyCard";
 import { TrialNudge } from "@/components/billing/TrialNudge";
 import { MEMBERSHIP_COLUMNS, membershipState, type MembershipRow } from "@/lib/billing/membership";
@@ -44,8 +45,12 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
     justFinished && insights.firstWorkout && membership?.kind === "trial" ? (
       <TrialNudge state={membership} when="first" native={await isNativeRequest()} timeZone={timeZone} className="mb-4" />
     ) : null;
+  // In the iOS app, from the 5th finished workout: maybe Apple's rating sheet (not over a survey).
+  const askForReview = justFinished && !survey && typeof insights.completedWorkouts === "number" && (await isNativeRequest());
   return (
-    <SessionView
+    <>
+      {askForReview ? <ReviewRequest completed={insights.completedWorkouts as number} /> : null}
+      <SessionView
       doc={doc}
       timeZone={timeZone}
       unit={unit}
@@ -54,7 +59,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
       insights={insights}
       survey={survey ? <SurveyCard question={survey} className="mb-4" /> : null}
       trialNudge={trialNudge}
-    />
+      />
+    </>
   );
 }
 
@@ -109,6 +115,7 @@ async function insightsFor(supabase: Awaited<ReturnType<typeof requireUser>>["su
     byExercise,
     nextTargets: next,
     firstWorkout: !others.error && (others.count ?? 0) === 0,
+    completedWorkouts: others.error || others.count === null ? null : others.count + 1,
     durationMinutes: workoutMinutes(doc),
   };
 }

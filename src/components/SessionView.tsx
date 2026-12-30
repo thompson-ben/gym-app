@@ -26,6 +26,8 @@ export type SessionInsights = {
   byExercise: Record<string, { records: PersonalRecord[]; change: string | null; previousSets?: { set_type: string; weight_kg: number | null; reps: number }[] } | undefined>;
   nextTargets: TargetMap;
   firstWorkout: boolean;
+  /** Finished workouts including this one (null when the count failed). */
+  completedWorkouts?: number | null;
   durationMinutes: number | null;
 };
 
