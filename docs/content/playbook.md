@@ -447,3 +447,23 @@ Other gym apps are now running Instagram ads at the same people. Seen on 30 Dec:
 5. **Android:** say "iPhone app, plus it works in any browser, including Android". Never claim an Android app.
 6. **Price:** never "free forever". Say "14 days free, no card needed". If price comes up: £3.99 a month or £30 a year, with a 14-day money-back guarantee on website payments.
 7. **Ratings:** from iOS 1.4 the app asks for an App Store rating after the 5th finished workout (PR #99). Once ratings exist, a real "★ 4.x on the App Store" is allowed on covers and ads, but only the real figure, checked on the day.
+
+## 14. January 2027 target group: Notes-app loggers (30 Dec 2026) — read before every set
+
+**Who:** people who already go to the gym and already log their lifts in the Notes app or on paper. Chosen by Ben on 30 Dec over "returning lifters". The reason: the January goal is **activation** (sign-up → first workout, 17% → 35%). These people already train and already log, so their first Setmodo workout is just their next session.
+
+**This updates rule 3 in section 13.** The Notes-app idea is now the main angle for January, in posts and in ads. To stay clear of Gymaroo:
+1. **Never use their line** ("Still logging your workouts in your notes app?") or a cartoon phone. Our version always shows the **real app as the fix**, ideally the moment the target says to add weight.
+2. **The core message:** "Your Notes app records your sets. It can't tell you when to add weight." Then show the target box or last time beside every set.
+3. **Mix:**
+   - At least **4 of the 7 days** each week use the Notes-app angle, in the reel, the carousel or a story.
+   - The other days follow the weekly themes as usual.
+   - **1–14 Jan:** layer the seasonal hook on top: "Back in January? Bring last year's numbers, not your Notes app."
+   - **15–31 Jan:** pure switching: "what your Notes app can't show you", "your first week off Notes", and so on. **Never claim Setmodo imports from Notes:** import only reads Strong and Hevy exports (`src/lib/import.ts`).
+4. **Ideas that fit:**
+   - a Notes list vs the same sets in Setmodo, side by side;
+   - "3 things my Notes app never told me";
+   - scrolling a messy Notes log;
+   - the share card's "Next session" section as proof.
+5. **Thursday founder demo:** Ben on camera logging a real session (script: `founder-demo-31-dec.md`). When he sends clips, they become the 9:30am reel and the day's set is built around them.
+6. **Stories:** at least one story question a week aimed at the target group, e.g. "Where do you log your workouts? Notes / paper / an app / I don't".
