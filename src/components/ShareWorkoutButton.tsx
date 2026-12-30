@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { inviteLink, inviteMessage } from "@/lib/referral";
 import type { ShareCard } from "@/lib/share-card";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { isNativeApp } from "@/lib/native";
 import { shareFileNatively } from "@/lib/native-files";
 import { trackDetail } from "@/lib/track";
@@ -32,7 +34,8 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
 }
 
 /** Draws the 9:16 story image for a workout. */
-export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard, font: string) {
+export function drawShareCard(canvas: HTMLCanvasElement, full: ShareCard, font: string) {
+  const card = { ...full, lines: [...full.lines], records: [...full.records] };
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
@@ -55,10 +58,26 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard, font: 
   // Centre the content between the wordmark and the footer, so short workouts don't leave a gap.
   // Taller rows when there's a "last time" line under today's best set.
   const rowH = card.lines.some((l) => l.previous) ? 128 : 104;
-  const boxH = card.lines.length * rowH + (card.more ? 60 : 0) + 40;
   ctx.font = f(700, 104);
   const titleLines = ctx.measureText(card.title).width > W - 2 * PAD ? 2 : 1;
-  const contentH = 110 + titleLines * 108 + 90 + boxH + (card.records.length ? 80 + 70 + card.records.length * 64 : 0);
+  // Each list: its heading, its rows, then a gap.
+  const list = (n: number) => (n ? 70 + n * 64 + 30 : 0);
+  const height = () => 110 + titleLines * 108 + 90 + card.lines.length * rowH + (card.more ? 60 : 0) + 40 + 80 + list(card.records.length) + list(card.next.length);
+  // Between the wordmark and the footer. Too tall: fewer exercises (counted in "+ N more"), then
+  // fewer records; next session's targets are the point, so they stay.
+  // (height() counts the gap after the last row, which may sit over the footer's margin.)
+  const room = H - 420 - 330 + 100;
+  while (height() > room && card.lines.length > 3) {
+    card.lines.pop();
+    card.more++;
+  }
+  while (height() > room && card.records.length) card.records.pop();
+  while (height() > room && card.lines.length > 1) {
+    card.lines.pop();
+    card.more++;
+  }
+  const boxH = card.lines.length * rowH + (card.more ? 60 : 0) + 40;
+  const contentH = height();
   const top = Math.max(330, Math.round((300 + (H - 360) - contentH) / 2));
 
   ctx.font = f(650, 32);
@@ -124,15 +143,34 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard, font: 
       ctx.fillText(fit(ctx, r, W - 2 * PAD - 60), PAD + 60, y);
       y += 64;
     }
+    y += 30;
+  }
+
+  if (card.next.length) {
+    ctx.font = f(650, 32);
+    ctx.fillStyle = C.accent;
+    ctx.fillText("NEXT SESSION", PAD, y);
+    y += 70;
+    for (const n of card.next) {
+      ctx.font = f(700, 40);
+      const tw = ctx.measureText(n.target).width;
+      ctx.fillStyle = n.up ? C.accent : C.text;
+      ctx.fillText(n.target, W - PAD - tw, y);
+      ctx.fillText(n.up ? "↑" : "→", PAD, y);
+      ctx.font = f(500, 40);
+      ctx.fillStyle = C.text;
+      ctx.fillText(fit(ctx, n.name, W - 2 * PAD - 60 - tw - 30), PAD + 60, y);
+      y += 64;
+    }
   }
 
   ctx.font = f(500, 38);
   ctx.fillStyle = C.muted;
   // Above the reply bar Instagram puts over the bottom of a story.
-  ctx.fillText("Tracked with Setmodo", PAD, H - 360);
+  ctx.fillText(card.invite ? "Tracked with Setmodo · try it free for 14 days" : "Tracked with Setmodo", PAD, H - 360);
   ctx.font = f(700, 44);
   ctx.fillStyle = C.text;
-  ctx.fillText("setmodo.com", PAD, H - 300);
+  ctx.fillText(fit(ctx, card.invite ?? "setmodo.com", W - 2 * PAD), PAD, H - 300);
 }
 
 /** "Share workout": a story-sized image of this workout, shared from the phone (or downloaded). */
@@ -145,8 +183,12 @@ export function ShareWorkoutButton({ card, fileName }: { card: ShareCard; fileNa
     setError(null);
     trackDetail("cta_click", "share_workout", "/sessions");
     try {
+      // Their invite link on the image and in the message: a friend who joins and trains earns
+      // them extra trial days (referral.ts). Without a code it's plain setmodo.com.
+      const { data: code } = await supabaseBrowser().rpc("my_referral_code");
+      const link = typeof code === "string" && code ? inviteLink(code) : null;
       const canvas = document.createElement("canvas");
-      drawShareCard(canvas, card, getComputedStyle(document.body).fontFamily || "sans-serif");
+      drawShareCard(canvas, { ...card, invite: link ? link.replace(/^https?:\/\/(www\.)?/, "") : null }, getComputedStyle(document.body).fontFamily || "sans-serif");
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) throw new Error("no image");
       const file = new File([blob], `${fileName}.png`, { type: "image/png" });
@@ -154,7 +196,7 @@ export function ShareWorkoutButton({ card, fileName }: { card: ShareCard; fileNa
         // The iOS app's web view has no Web Share or downloads: iOS's own share sheet instead.
         await shareFileNatively(blob, file.name, "My workout");
       } else if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] });
+        await navigator.share(link ? { files: [file], text: inviteMessage(code as string) } : { files: [file] });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");

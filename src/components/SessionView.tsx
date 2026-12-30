@@ -227,6 +227,7 @@ export function SessionView({
             date: doc.completed_at ? formatDate(doc.completed_at, timeZone, { weekday: "short", year: undefined }) : "",
             durationMinutes: insights.durationMinutes,
             previous: Object.fromEntries(Object.entries(insights.byExercise).map(([id, x]) => [id, x?.previousSets])),
+            targets: insights.nextTargets,
           })}
           fileName={`setmodo-${doc.template_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "workout"}`}
         />
