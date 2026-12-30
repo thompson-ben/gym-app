@@ -50,4 +50,21 @@ describe("share card", () => {
     expect(card.lines[0].best).toBe("220.46 lb × 5");
     expect(bestSetLabel("added_weight_reps", 0, 10, "kg")).toBe("BW × 10");
   });
+
+  it("adds next session's targets, weight increases first, at most three", () => {
+    const t = (weightKg: number, reps: number[], kind: "increase" | "repeat") => ({
+      target: { weightKg, reps, kind, reason: "", basis: { sessionId: "s", completedAt: "", workoutName: "Push", sameEntry: true } },
+    });
+    const card = shareCard(
+      doc([ex("Bench press", "weight_reps", [[60, 10]]), ex("Row", "weight_reps", [[50, 8]]), ex("Curl", "weight_reps", [[12, 9]]), ex("Fly", "weight_reps", [[10, 9]]), ex("Dips", "bodyweight_reps", [[null, 12]])]),
+      [],
+      { unit: "kg", date: "", durationMinutes: null, targets: { Row: t(50, [9, 9, 8], "repeat"), "Bench press": t(62.5, [6, 6, 6], "increase"), Curl: t(12, [10], "repeat"), Fly: t(10, [10], "repeat"), Dips: { target: null } } },
+    );
+    expect(card.next).toEqual([
+      { name: "Bench press", target: "62.5 kg × 6", up: true },
+      { name: "Row", target: "50 kg × 9, 9, 8", up: false },
+      { name: "Curl", target: "12 kg × 10", up: false },
+    ]);
+    expect(shareCard(doc([ex("Row", "weight_reps", [[50, 8]])]), [], { unit: "kg", date: "", durationMinutes: null }).next).toEqual([]);
+  });
 });

@@ -3,6 +3,7 @@
  * records. Pure; unit-tested. The image itself is drawn in the browser (ShareWorkoutButton).
  */
 import { formatSet } from "./format";
+import { formatTargetSets, type Target } from "./progression";
 import type { PersonalRecord } from "./records";
 import { isTimed, isUnloaded, type SessionDoc, type TrackingMode } from "./types";
 import { formatWeightValue, type WeightUnit } from "./units";
@@ -14,11 +15,16 @@ export type ShareCard = {
   /** previous: the best set from the last time this exercise was done, when there was one. */
   lines: { name: string; best: string; previous: string | null }[];
   records: string[];
+  /** Next session's targets, "↑" when the weight goes up: the bit worth showing a mate. */
+  next: { name: string; target: string; up: boolean }[];
   more: number;
+  /** "setmodo.com/?ref=ABCD2345" once the invite code is known; else plain setmodo.com. */
+  invite?: string | null;
 };
 
 const MAX_LINES = 6;
 const MAX_RECORDS = 3;
+const MAX_NEXT = 3;
 
 /** "80 kg × 8", "+10 kg × 6", "12 reps", "45 s". */
 export function bestSetLabel(mode: TrackingMode, weight: number | null, reps: number, unit: WeightUnit): string {
@@ -44,7 +50,14 @@ export function bestSet<T extends SetLike>(mode: TrackingMode, sets: T[]): T | n
 export function shareCard(
   doc: SessionDoc,
   records: (PersonalRecord & { exercise: string })[],
-  opts: { unit: WeightUnit; date: string; durationMinutes: number | null; previous?: Record<string, SetLike[] | undefined> },
+  opts: {
+    unit: WeightUnit;
+    date: string;
+    durationMinutes: number | null;
+    previous?: Record<string, SetLike[] | undefined>;
+    /** Next targets by session exercise id (only those built on this workout). */
+    targets?: Record<string, { target: Target | null } | undefined>;
+  },
 ): ShareCard {
   const performed = doc.exercises
     .map((e) => ({ e, sets: e.sets.filter((s) => s.set_type === "working" && (s.reps ?? 0) > 0) }))
@@ -74,12 +87,19 @@ export function shareCard(
       const detail = r.detail.replace(/\s*\(.*\)\s*$/, "").replace(/ estimated$/, "");
       return `${r.exercise}: ${label.charAt(0).toLowerCase()}${label.slice(1)} ${detail}`;
     });
+  // Weight increases first: "↑ 65 kg × 6" is the line that makes the point.
+  const next = doc.exercises
+    .map((e) => ({ e, t: opts.targets?.[e.id]?.target ?? null }))
+    .filter((x): x is { e: (typeof doc.exercises)[number]; t: Target } => x.t !== null)
+    .map(({ e, t }) => ({ name: e.exercise_name, target: formatTargetSets(t, opts.unit), up: t.kind === "increase" }))
+    .sort((a, b) => Number(b.up) - Number(a.up));
   return {
     title: doc.template_name,
     eyebrow: [doc.split_name, opts.date].filter(Boolean).join(" · "),
     stats,
     lines: lines.slice(0, MAX_LINES),
     records: prs.slice(0, MAX_RECORDS),
+    next: next.slice(0, MAX_NEXT),
     more: Math.max(0, lines.length - MAX_LINES),
   };
 }
