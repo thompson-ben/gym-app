@@ -461,7 +461,7 @@ Other gym apps are now running Instagram ads at the same people. Seen on 30 Dec:
    - At least **4 of the 7 days** each week use the Notes-app angle, in the reel, the carousel or a story.
    - The other days follow the weekly themes as usual.
    - **1–14 Jan:** layer the seasonal hook on top: "Back in January? Bring last year's numbers, not your Notes app."
-   - **15–31 Jan:** pure switching: "what your Notes app can't show you", "your first week off Notes", and so on. **Never claim Setmodo imports from Notes:** import only reads Strong and Hevy exports (`src/lib/import.ts`).
+   - **15–31 Jan:** pure switching: "what your Notes app can't show you", "your first week off Notes", and so on. **Paste from Notes is live (1 Jan 2027, PR #103).** Say "paste your Notes log in" or "copy your Notes workouts in, in one go": people copy the text from Notes and paste it into Setmodo (Train page for new members, or Profile → Paste from Notes), it reads the dates, exercises and sets, and they check it before saving. Don't say it syncs with or connects to the Notes app, or that it reads every format perfectly: it shows anything it couldn't read. Show the real review screen only once Ben has sent a screenshot of it.
 4. **Ideas that fit:**
    - a Notes list vs the same sets in Setmodo, side by side;
    - "3 things my Notes app never told me";
