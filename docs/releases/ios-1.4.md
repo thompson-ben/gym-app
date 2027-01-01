@@ -1,6 +1,6 @@
 # iOS 1.4 release: rest timer on the lock screen
 
-**Status:** submitted for App Store review on 31 Dec 2026, after the lock-screen timer was tested on Ben's iPhone.
+**Status:** live on the App Store since 1 Jan 2027 (submitted 31 Dec 2026, after the lock-screen timer was tested on Ben’s iPhone).
 
 **What's new for members:** while you rest between sets, the countdown sits on the lock screen and, on iPhone 14 Pro and newer, in the Dynamic Island. It shows the time left, a progress bar and the next set ("Bench Press · set 3"). iOS counts down by itself, so it works with the phone locked and no signal. When the rest ends it switches to "Rest over · Next set 💪" (the usual rest-over alert still sounds), and it disappears when the rest is stopped or the workout is finished.
 
