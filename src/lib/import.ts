@@ -11,8 +11,8 @@
 import type { Exercise, TrackingMode } from "./types";
 import { KG_PER_LB, MAX_WEIGHT_KG, type WeightUnit } from "./units";
 
-export type ImportSource = "strong" | "hevy";
-export const SOURCE_LABEL: Record<ImportSource, string> = { strong: "Strong", hevy: "Hevy" };
+export type ImportSource = "strong" | "hevy" | "notes";
+export const SOURCE_LABEL: Record<ImportSource, string> = { strong: "Strong", hevy: "Hevy", notes: "your notes" };
 
 type RawSet = { warmup: boolean; weight: number | null; reps: number | null; seconds: number | null; distance?: number | null };
 export type RawEntry = { name: string; notes: string | null; supersetId: string | null; sets: RawSet[] };

@@ -1,24 +1,40 @@
 "use client";
 
 import { CONTACT_EMAIL, FOUNDER_NAME } from "@/lib/company";
+import { useState } from "react";
 import { trackDetail } from "@/lib/track";
+import type { WeightUnit } from "@/lib/units";
+import { ImportSheet } from "./ImportHistory";
 import { LogPastWorkoutButton } from "./StartWorkoutButton";
-import { cx } from "./ui";
+import { Button, cx } from "./ui";
 
 /**
- * Before a first workout: log your most recent session from memory, so the first workout here
- * already has last time's numbers beside every set.
+ * Before a first workout: bring in the most recent sessions (pasted from Notes, or logged from
+ * memory), so the first workout here already has last time's numbers beside every set.
  */
-export function LogLastSessionCard({ workouts, className }: { workouts: { id: string; name: string }[]; className?: string }) {
+export function LogLastSessionCard({ workouts, unit, className }: { workouts: { id: string; name: string }[]; unit: WeightUnit; className?: string }) {
+  const [pasting, setPasting] = useState(false);
   return (
     <section aria-labelledby="log-last-title" className={cx("rounded-3xl border border-line bg-surface p-4", className)}>
-      <h2 id="log-last-title" className="font-semibold">Trained recently?</h2>
+      <h2 id="log-last-title" className="font-semibold">Logging in Notes?</h2>
       <p className="mt-1 text-sm text-muted">
-        Log your last session from memory. Then your first workout here already shows last time’s numbers beside every set.
+        Paste your last few workouts and Setmodo picks up where you left off: last time’s numbers beside every set, and it tells you when to add weight.
       </p>
-      <div className="mt-3" onClickCapture={() => trackDetail("cta_click", "log_last_session")}>
-        <LogPastWorkoutButton workouts={workouts} variant="secondary" size="md" label="Log my last session" className="w-full" />
+      <Button
+        variant="secondary"
+        size="md"
+        className="mt-3 w-full"
+        onClick={() => {
+          trackDetail("cta_click", "paste_from_notes");
+          setPasting(true);
+        }}
+      >
+        Paste from Notes
+      </Button>
+      <div className="mt-2" onClickCapture={() => trackDetail("cta_click", "log_last_session")}>
+        <LogPastWorkoutButton workouts={workouts} variant="ghost" size="md" label="Or log your last session from memory" className="w-full" />
       </div>
+      <ImportSheet open={pasting} onClose={() => setPasting(false)} unit={unit} from="notes" />
     </section>
   );
 }

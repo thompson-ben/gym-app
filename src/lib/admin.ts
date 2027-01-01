@@ -299,6 +299,7 @@ export const CLICK_LABELS: Record<string, string> = {
   final_start: "Start free (bottom)",
   final_try: "Try a workout (bottom)",
   log_last_session: "Log my last session",
+  paste_from_notes: "Paste from Notes (first-time card)",
   setup_help: "Send my programme",
   share_workout: "Share workout",
   save_for_gym: "Save it for later (not at the gym yet)",
