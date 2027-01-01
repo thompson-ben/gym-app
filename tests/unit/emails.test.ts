@@ -227,3 +227,20 @@ describe("What's new announcement", () => {
     expect(m.html).not.toContain("trial");
   });
 });
+
+describe("Lock-screen rest timer announcement", () => {
+  it("explains the feature, how to get it and the browser fallback", async () => {
+    const { lockScreenTimerEmail } = await import("@/lib/emails/lock-screen-timer");
+    const m = lockScreenTimerEmail({ displayName: "Sam <b>Smith</b>", siteUrl: "https://www.setmodo.com" });
+    expect(m.subject).toBe("Your rest timer, now on your lock screen");
+    expect(m.html).toContain("Hi Sam,");
+    expect(m.html).not.toContain("<b>Smith");
+    expect(m.html).toContain('href="https://apps.apple.com/gb/app/setmodo-workout-tracker/id6830100182"');
+    expect(m.html).toContain("Update in the App Store");
+    expect(m.text).toContain("version 1.4, needs iOS 16.2 or newer");
+    expect(m.text).toContain("- Works with no signal");
+    expect(m.text).toContain("Not on iPhone? The rest timer still works in Setmodo in any browser, on any phone. https://www.setmodo.com");
+    expect(m.text).not.toContain("trial");
+    expect(lockScreenTimerEmail({ displayName: null, siteUrl: "https://www.setmodo.com" }).text.startsWith("Hi,")).toBe(true);
+  });
+});

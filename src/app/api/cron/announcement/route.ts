@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { billingSecret } from "@/lib/billing/server";
 import { appStoreLaunchEmail } from "@/lib/emails/app-store-launch";
+import { lockScreenTimerEmail } from "@/lib/emails/lock-screen-timer";
 import { WHATS_NEW_TRIAL_DAYS, whatsNewEmail } from "@/lib/emails/whats-new";
 import { emailConfigured, sendEmail } from "@/lib/emails/send";
 import { unsubscribeOneClickUrl, unsubscribePageUrl } from "@/lib/emails/unsubscribe";
@@ -26,6 +27,7 @@ const ANNOUNCEMENTS: Record<string, Announcement> = {
     build: (row) =>
       whatsNewEmail({ displayName: row.display_name, siteUrl: SITE_URL, trialEndsAt: row.trial_ends_at ?? null, trialHadEnded: row.trial_had_ended === true }),
   },
+  "lock-screen-timer-2027-01": { build: (row) => lockScreenTimerEmail({ displayName: row.display_name, siteUrl: SITE_URL }) },
 };
 
 /**
