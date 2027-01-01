@@ -469,3 +469,4 @@ Other gym apps are now running Instagram ads at the same people. Seen on 30 Dec:
    - the share card's "Next session" section as proof.
 5. **Thursday founder demo:** Ben on camera logging a real session (script: `docs/content/founder-demo-31-dec.md`). When he sends clips, they become the 9:30am reel and the day's set is built around them.
 6. **Stories:** at least one story question a week aimed at the target group, e.g. "Where do you log your workouts? Notes / paper / an app / I don't".
+7. **iOS 1.4 is live (1 Jan 2027): the rest timer on the lock screen and in the Dynamic Island.** It's a strong, visual feature for a Wednesday feature post: ask Ben for a real lock-screen screenshot or screen recording (a real one exists: 31 Dec, "REST 1:48 · Next: Barbell Bench Press · set 2"). Never draw it. Say "iPhone app"; on Android/web the rest timer still works in the browser, but not on the lock screen.
