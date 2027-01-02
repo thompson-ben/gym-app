@@ -157,11 +157,14 @@ const BENEFITS = [
 const GRID = [
   { icon: IconHeart, title: "Works with Apple Health", body: "On iPhone, every finished workout saves to Health as strength training, with estimated calories, so it counts towards your Activity rings." },
   { icon: IconCloudOff, title: "Built for basement gyms", body: "Everything saves on your phone first and syncs when you’re back online. No signal, no problem." },
-  { icon: IconTimer, title: "Rest timer that keeps time", body: "Counts from the clock, not the screen, so it stays right when your phone locks." },
+  { icon: IconTimer, title: "Rest timer on your lock screen", body: "In the iPhone app, the countdown and your next set stay on your lock screen, and in the Dynamic Island on iPhone 14 Pro and newer. On any phone, it counts from the clock, so it’s always right." },
   { icon: IconLayers, title: "Splits that evolve", body: "Change programmes as often as you like. Every exercise keeps its full history." },
   { icon: IconShare, title: "Share a split", body: "Send your programme to a training partner. They get the plan, never your weights." },
   { icon: IconDumbbell, title: "Kilograms or pounds", body: "Train in kg or lb. Switch any time and everything converts exactly." },
 ];
+
+/** Anchors for the hero's "NEW" badge (and older links to #apple-health). */
+const GRID_IDS: Record<string, string> = { "Works with Apple Health": "apple-health", "Rest timer on your lock screen": "rest-timer" };
 
 const FAQ: { q: string; a: ReactNode }[] = [
   {
@@ -248,9 +251,9 @@ export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolea
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-40 h-[56rem] bg-[radial-gradient(45%_40%_at_50%_70%,rgb(195_237_137/0.20),transparent),radial-gradient(40%_25%_at_50%_15%,rgb(195_237_137/0.10),transparent)] lg:bg-[radial-gradient(45%_50%_at_75%_50%,rgb(195_237_137/0.18),transparent)]" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 md:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:pt-20 lg:pb-16">
             <div className="text-center lg:text-left">
-              <a href="#apple-health" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold">
+              <a href="#rest-timer" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold">
                 <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] tracking-[0.06em] text-accent-ink">NEW</span>
-                Now works with Apple Health <span aria-hidden="true">❤️</span>
+                Rest timer on your iPhone lock screen <span aria-hidden="true">⏱️</span>
               </a>
               <h1 className="mt-5 text-[2.75rem] leading-[0.98] font-extrabold tracking-[-0.055em] text-balance sm:text-6xl lg:text-[4.5rem]">
                 Know exactly what to lift <span className="text-accent-text">next.</span>
@@ -388,7 +391,7 @@ export function Landing({ paidPlans = false, ios = false }: { paidPlans?: boolea
             </div>
             <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {GRID.map(({ icon: Icon, title, body }) => (
-                <li key={title} id={title === "Works with Apple Health" ? "apple-health" : undefined} className="scroll-mt-24 rounded-3xl border border-line bg-surface p-7">
+                <li key={title} id={GRID_IDS[title]} className="scroll-mt-24 rounded-3xl border border-line bg-surface p-7">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent-text"><Icon size={22} /></span>
                   <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
                   <p className="mt-2 leading-relaxed text-muted">{body}</p>
