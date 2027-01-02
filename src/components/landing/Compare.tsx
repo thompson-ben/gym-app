@@ -10,6 +10,7 @@ const ROWS: { label: string; setmodo: string; others: [string, string, string] }
   { label: "What you lifted last time", setmodo: "Beside every set, already filled in", others: ["Flick back through pages", "Scroll the sheet", "Often a tap away"] },
   { label: "When to add weight", setmodo: "Your next target, worked out for you", others: ["You work it out", "Formulas you build", "Rarely says"] },
   { label: "Logging a set", setmodo: "One tap", others: ["Write it all out", "Tiny cells on a phone", "Several taps"] },
+  { label: "Rest timer", setmodo: "On your iPhone lock screen, with your next set", others: ["Watch the clock yourself", "No timer", "Some do"] },
   { label: "Records and progress", setmodo: "Charts and records for every lift", others: ["None", "Charts you build", "Usually"] },
   { label: "No signal at the gym", setmodo: "Saves on your phone, syncs later", others: ["Works", "Often won’t load", "Varies"] },
   { label: "Training with friends", setmodo: "Same plan, everyone logs their own", others: ["No", "A shared sheet", "Rarely"] },
